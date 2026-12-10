@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<block name="3ph-XFORMER" description="DESC" part_number="T2A533281S" tag_prefix="X" hyperlink="" manufacturer="ACME" increment="1" connector="0" exclude_bom="0" fp_w="0.0" fp_h="0.0" fp_d="0.0" mount="" rail_cl="0.0" prefix_rule="" poles="3" label_pos="right" folder="Power" terminal_text_editable="0" header="Standard" header_lines="description,part_label,tag">
+  <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
+  <entities>
+    <arc cx="0.043749999999999956" cy="-0.08750000000000036" r="0.04375" start="180.0" end="0.0" id="1346efff-0ef3-4e5d-b327-2576ae79c9b0" layer="0" />
+    <arc cx="0.13124999999999987" cy="-0.08750000000000036" r="0.04375" start="180.0" end="0.0" id="a359631d-5fed-477b-9144-a0de6faa7f9b" layer="0" />
+    <arc cx="0.21874999999999978" cy="-0.08750000000000036" r="0.04375" start="180.0" end="0.0" id="69a87b7c-4b18-46d6-9dac-439efc98bb4b" layer="0" />
+    <arc cx="0.3062499999999997" cy="-0.08750000000000036" r="0.04375" start="180.0" end="0.0" id="3663bd2a-9e33-4600-af46-5bfc7848aceb" layer="0" />
+    <arc cx="0.39375000000000004" cy="-0.08750000000000036" r="0.04375" start="180.0" end="0.0" id="475dfcf8-c1a7-4772-88e5-b66daeac770d" layer="0" />
+    <arc cx="0.48124999999999996" cy="-0.08750000000000036" r="0.04375" start="180.0" end="0.0" id="f4f92d4f-6f0c-4352-9d8c-ef011108e6a2" layer="0" />
+    <arc cx="0.5687500000000001" cy="-0.08750000000000036" r="0.04375" start="180.0" end="0.0" id="3549a60a-1969-40e1-bc9c-7a8973794b73" layer="0" />
+    <arc cx="0.65625" cy="-0.08750000000000036" r="0.04375" start="180.0" end="0.0" id="6e678893-ef3d-4c57-8826-66db78c908f0" layer="0" />
+    <arc cx="0.043749999999999956" cy="-0.26250000000000195" r="0.04375" start="0.0" end="180.0" id="b4c51223-e270-4029-82a9-70e119bcd976" layer="0" />
+    <arc cx="0.13124999999999987" cy="-0.26250000000000195" r="0.04375" start="0.0" end="180.0" id="874c3709-8530-4676-ac65-b1b2371f8d64" layer="0" />
+    <arc cx="0.21874999999999978" cy="-0.26250000000000195" r="0.04375" start="0.0" end="180.0" id="9f6c8bd8-771a-4089-b8c0-2f602610837e" layer="0" />
+    <arc cx="0.3062499999999997" cy="-0.26250000000000195" r="0.04375" start="0.0" end="180.0" id="8bf41c9c-5213-4ef8-bd64-78aee829c02c" layer="0" />
+    <arc cx="0.39375000000000004" cy="-0.26250000000000195" r="0.04375" start="0.0" end="180.0" id="f202cd8c-1ea2-4350-88cd-a27b67900295" layer="0" />
+    <arc cx="0.48124999999999996" cy="-0.26250000000000195" r="0.04375" start="0.0" end="180.0" id="3e966af5-f3d7-4c48-9b22-a732a86805fd" layer="0" />
+    <arc cx="0.5687500000000001" cy="-0.26250000000000195" r="0.04375" start="0.0" end="180.0" id="de9b773a-233d-4f9f-9fed-467a13eec007" layer="0" />
+    <arc cx="0.65625" cy="-0.26250000000000195" r="0.04375" start="0.0" end="180.0" id="29c21be5-9ec9-4725-abe5-1f57093c94f6" layer="0" />
+    <line x1="0.0" y1="-0.0875" x2="0.0" y2="0.0" id="1e2ccbd9-fa76-4923-a95b-797f9cd22206" layer="0" />
+    <line x1="0.35" y1="-0.0875" x2="0.35" y2="0.0" id="857b7242-fd55-4738-9d69-51ccbf40f963" layer="0" />
+    <line x1="0.7" y1="-0.0875" x2="0.7" y2="0.0" id="ef44f623-52b8-45cb-bf19-d9250acaf505" layer="0" />
+    <line x1="0.0" y1="-0.35" x2="0.0" y2="-0.2625" id="2515b495-10d9-41b1-8669-aced6ea45b9c" layer="0" />
+    <line x1="0.35" y1="-0.35" x2="0.35" y2="-0.2625" id="1a10e7cb-6d9c-431d-b147-3bd117cd6cb7" layer="0" />
+    <line x1="0.7" y1="-0.35" x2="0.7" y2="-0.2625" id="0eb42198-2f5a-4795-9106-b7bee9e70664" layer="0" />
+    <text x="0.7999999999999999" y="-0.05" height="0.1" rotation="0.0" id="b4e7db27-91c4-41f3-a8a2-5c9792f376b6" align="left" tstyle="Default" rich="0" layer="0">
+      <source>{header}</source>
+    </text>
+  </entities>
+  <slot terminal="H1" x="0.0" y="0.0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="X1" x="0.0" y="-0.35" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="H2" x="0.35" y="0.0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="X2" x="0.35" y="-0.35" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="H3" x="0.7" y="0.0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="X3" x="0.7" y="-0.35" num_dx="0.0" num_dy="0.0" />
+</block>

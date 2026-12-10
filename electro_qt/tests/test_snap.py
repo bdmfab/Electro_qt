@@ -255,7 +255,8 @@ def test_text_extent_and_bounds():
 
 def test_preset_validation_and_roundtrip(tmp_path):
     from electro import save_project, load_project
-    with pytest.raises(ValueError): m.MultilinePreset("x", ["A"])
+    with pytest.raises(ValueError): m.MultilinePreset("x", [])
+    assert len(m.MultilinePreset("one", ["A"]).layers) == 1
     p = m.Project("p"); p.add_sheet(m.Sheet(1))
     p.layers["L1"] = m.Layer("L1", 10, "wire", True, "<incident><L|T><phase>", lineweight=0.5)
     p.multiline_presets["mine"] = m.MultilinePreset("mine", ["L1", "L2"], 0.25)

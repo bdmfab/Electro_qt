@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0.."
 rem Build the Windows program: run from the project folder.  Needs Python 3.10+ (and Inno Setup 6 for the installer).
 python -m venv build_venv || goto :err
 call build_venv\Scripts\activate.bat

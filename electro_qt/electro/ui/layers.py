@@ -1,5 +1,5 @@
-"""Layer editor. Layers are user-made; 'Wire layer' is a property, and the
-numbering options appear once it is ticked."""
+"""Layer editor for the drawing layers. Wire layers (and their numbering) live in the Wires dialog and are not
+listed here."""
 from __future__ import annotations
 import dataclasses
 from collections import OrderedDict
@@ -23,15 +23,12 @@ def _swatch(color):
 
 
 class LayerDialog(QDialog):
-    def __init__(self, parent, layers, used_names, rules=(), schemes=None):
+    def __init__(self, parent, layers, used_names):
         super().__init__(parent)
         self.setWindowTitle("Layers")
-        self.rules = list(rules)
-        self.schemes = dict(schemes or {})
-        self.extra = ""                      # pattern of a layer that matches no named scheme
-        self.resize(640, 380)
+        self.resize(560, 340)
         self.used = set(used_names)
-        self.entries = [[name, dataclasses.replace(l)] for name, l in layers.items()]
+        self.entries = [[name, dataclasses.replace(l)] for name, l in layers.items() if l.kind != "wire"]
         self._row = -1
         self._loading = False
 
@@ -49,41 +46,28 @@ class LayerDialog(QDialog):
         self.weight = QComboBox()
         for w in LINEWEIGHTS:
             self.weight.addItem("Default" if w == 0 else f"{w:.2f} mm", w)
-        self.wire = QCheckBox("Wire layer")
-        self.numbered = QCheckBox("Number the wires on this layer")
-        self.preset = QComboBox()
-        self.pattern = QLineEdit(); self.pattern.setReadOnly(True)
-        self._prev = 0
-        grp = QGroupBox("Wire numbering")
-        gf = QFormLayout(grp)
-        gf.addRow(self.numbered)
-        gf.addRow("Scheme", self.preset)
-        gf.addRow("Pattern", self.pattern)
-        gf.addRow(QLabel("Numbers are assigned later by the numbering update."))
-        self.group = grp
+        note = QLabel("Wire layers are made in the Wires dialog (Wires...).")
+        note.setWordWrap(True)
 
         form = QFormLayout()
         form.addRow("Name", self.name)
         form.addRow("Color", self.color)
         form.addRow("Linetype", self.linetype)
         form.addRow("Line weight", self.weight)
-        form.addRow(self.wire)
-        right = QVBoxLayout(); right.addLayout(form); right.addWidget(grp); right.addStretch()
+        right = QVBoxLayout(); right.addLayout(form); right.addWidget(note); right.addStretch()
 
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
         top = QHBoxLayout(); top.addLayout(left, 1); top.addLayout(right, 2)
         root = QVBoxLayout(self); root.addLayout(top); root.addWidget(bb)
 
-        self.wire.toggled.connect(self.group.setEnabled)
-        self.preset.currentIndexChanged.connect(self._preset_changed)
         self.list.currentRowChanged.connect(self._row_changed)
         self._refill()
         self.list.setCurrentRow(0)
 
     # --------------------------------------------------------------- list
     def _label(self, entry):
-        return entry[1].name + ("   (wire)" if entry[1].kind == "wire" else "")
+        return entry[1].name
 
     def _refill(self, select=0):
         self._loading = True
@@ -123,45 +107,7 @@ class LayerDialog(QDialog):
         if wi < 0:
             self.weight.addItem(f"{lay.lineweight:.2f} mm", lay.lineweight); wi = self.weight.count() - 1
         self.weight.setCurrentIndex(wi)
-        self.wire.setChecked(lay.kind == "wire")
-        self.group.setEnabled(lay.kind == "wire")
-        self.numbered.setChecked(lay.numbered)
-        self.pattern.setText(lay.scheme)
-        self._fill_schemes(lay.scheme)
         self._loading = False
-
-    def _fill_schemes(self, current):
-        """Combo = built-in schemes, this project's own, then 'New...'. The current pattern is
-        selected (added as 'Custom' if it matches nothing)."""
-        items = [(l, p) for l, p in PRESETS] + [(f"{k}   {v}", v) for k, v in self.schemes.items()]
-        if current and all(p != current for _, p in items):
-            items.append((f"Custom   {current}", current))
-        self.preset.blockSignals(True)
-        self.preset.clear()
-        self.items = items
-        for label, _ in items:
-            self.preset.addItem(label)
-        self.preset.addItem("New...")
-        idx = next((k for k, (_, p) in enumerate(items) if p == current), 0)
-        self.preset.setCurrentIndex(idx)
-        self.preset.blockSignals(False)
-        self._prev = idx
-
-    def _preset_changed(self, idx):
-        if self._loading:
-            return
-        if idx == len(self.items):                      # "New..."
-            dlg = SchemeDialog(self, self.rules, {k for k in self.schemes} | {l.split()[0] for l, _ in PRESETS})
-            if dlg.exec():
-                name, pat = dlg.result_scheme()
-                self.schemes[name] = pat
-                self.pattern.setText(pat)
-                self._fill_schemes(pat)
-            else:
-                self.preset.blockSignals(True); self.preset.setCurrentIndex(self._prev); self.preset.blockSignals(False)
-            return
-        self._prev = idx
-        self.pattern.setText(self.items[idx][1])
 
     def _commit(self) -> bool:
         """Write the form back into the current entry. False if the name is invalid."""
@@ -178,10 +124,6 @@ class LayerDialog(QDialog):
         lay.color = int(self.color.currentData())
         lay.linetype = self.linetype.currentText()
         lay.lineweight = float(self.weight.currentData())
-        wire = self.wire.isChecked()
-        lay.kind = "wire" if wire else "graphics"
-        lay.numbered = wire and self.numbered.isChecked()
-        lay.scheme = self.pattern.text().strip() if wire else ""
         item = self.list.item(r)
         if item is not None:
             item.setText(self._label(self.entries[r])); item.setIcon(_swatch(lay.color))
@@ -215,9 +157,6 @@ class LayerDialog(QDialog):
     def accept(self):
         if self._commit():
             super().accept()
-
-    def result_schemes(self):
-        return dict(self.schemes)
 
     def result_layers(self):
         """-> (OrderedDict name->Layer, {original_name: new_name} for renamed layers)"""

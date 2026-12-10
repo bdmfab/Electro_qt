@@ -2,7 +2,8 @@
 Type=Application
 Name=Electro_qt
 Comment=2D CAD for industrial electrical schematics
-Exec=/opt/Electro_qt/Electro_qt
-Icon=/opt/Electro_qt/electro/ui/resources/icon.png
+Exec=@APP@/Electro_qt
+Icon=electro_qt
 Categories=Graphics;Engineering;
 Terminal=false
+StartupWMClass=electro_qt

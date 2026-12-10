@@ -1,11 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
-<block name="To" description="Off-page connector to" part_number="" tag_prefix="" hyperlink="" manufacturer="" increment="0" connector="1" prefix_rule="" poles="1" label_pos="right" folder="GOTO" terminal_text_editable="0">
+<block name="To" description="Off-page connector to" part_number="" tag_prefix="" hyperlink="" manufacturer="" increment="0" connector="1" exclude_bom="0" fp_w="0.0" fp_h="0.0" fp_d="0.0" mount="" rail_cl="0.0" prefix_rule="" poles="1" label_pos="right" folder="GOTO" terminal_text_editable="0">
+  <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
   <entities>
-    <line x1="0" y1="0" x2="-0.12" y2="0.1" id="7efd1bc8-d573-4f06-8af1-628781b4d525" layer="0" />
-    <line x1="-0.12" y1="0.1" x2="-0.5" y2="0.1" id="6d51c50f-47e4-424f-9052-78fa135bd14a" layer="0" />
-    <line x1="-0.5" y1="0.1" x2="-0.5" y2="-0.1" id="fcf252e8-370f-4993-93d6-238ad4f8546c" layer="0" />
-    <line x1="-0.5" y1="-0.1" x2="-0.12" y2="-0.1" id="c7cdfc20-a25d-4ae1-8694-5cce0365a0f6" layer="0" />
-    <line x1="-0.12" y1="-0.1" x2="0" y2="0" id="29d67f9b-e7b8-4c01-bdc3-22ffaf5abe19" layer="0" />
+    <line x1="0.0" y1="0.0" x2="-0.12" y2="0.1" id="1594721b-ad40-4620-8a06-f96effbcc1d1" layer="0" />
+    <line x1="-0.12" y1="-0.1" x2="0.0" y2="0.0" id="a024f719-c351-40f5-b582-f595165e565b" layer="0" />
+    <line x1="-0.030956132" y1="0.0" x2="-0.150956132" y2="0.1" id="e1c00200-2766-4e84-a696-dd6dc1491719" layer="0" />
+    <line x1="-0.150956132" y1="-0.1" x2="-0.030956132" y2="0.0" id="609d42e8-52aa-40af-9b5b-25f424e343f5" layer="0" />
+    <line x1="-0.12" y1="0.1" x2="-0.150956132" y2="0.1" id="82df0ad2-3c1b-4c72-bac5-69a9afdffff4" layer="0" />
+    <line x1="-0.12" y1="-0.1" x2="-0.150956132" y2="-0.1" id="e96c53d3-9e5c-4269-b322-19803e7d485e" layer="0" />
   </entities>
-  <slot terminal="" x="0" y="0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="" x="0.0" y="0.0" num_dx="0.0" num_dy="0.0" />
 </block>

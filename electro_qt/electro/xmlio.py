@@ -264,9 +264,10 @@ def save_project(p: m.Project, path) -> None:
         ET.SubElement(e, "template").text = h.template
     pre = ET.SubElement(root, "multiline_presets")
     for mp in p.multiline_presets.values():
-        pe = ET.SubElement(pre, "preset", name=mp.name, spacing=_fmt(mp.spacing))
-        for ln, col, lab in zip(mp.layers, mp.colors, mp.labels):
-            ET.SubElement(pe, "layer", name=ln, color=str(col), label=lab)
+        pe = ET.SubElement(pre, "preset", name=mp.name, spacing=_fmt(mp.spacing), scheme=mp.scheme)
+        for ln, col, lab, lt, wt, nu in zip(mp.layers, mp.colors, mp.labels, mp.linetypes, mp.weights, mp.numbered):
+            ET.SubElement(pe, "layer", name=ln, color=str(col), label=lab, linetype=lt, weight=_fmt(wt),
+                          numbered="1" if nu else "0")
     pages = ET.SubElement(root, "pages")
     for pg in sorted(p.sheets):
         ET.SubElement(pages, "page", number=m.page_str(pg), file=f"sheets/{pg:02d}.xml")
@@ -330,11 +331,16 @@ def load_project(path) -> m.Project:
             p.text_styles.setdefault("Default", m.TextStyle("Default"))
         pre = root.find("multiline_presets")
         if pre is not None:
-            p.multiline_presets = {pe.get("name"): m.MultilinePreset(
-                pe.get("name"), [x.get("name") for x in pe.findall("layer")],
-                float(pe.get("spacing", "0")),
-                [int(x.get("color", "7")) for x in pe.findall("layer")],
-                [x.get("label") or x.get("name") for x in pe.findall("layer")]) for pe in pre}
+            p.multiline_presets = {}
+            for pe in pre:
+                ls = pe.findall("layer")
+                lab = [x.get("label") or x.get("name") for x in ls]
+                p.multiline_presets[pe.get("name")] = m.MultilinePreset(
+                    pe.get("name"), [x.get("name") for x in ls], float(pe.get("spacing", "0")),
+                    [int(x.get("color", "7")) for x in ls], lab, pe.get("scheme", ""),
+                    [x.get("linetype", "continuous") for x in ls], [float(x.get("weight", "0")) for x in ls],
+                    [x.get("numbered") == "1" if x.get("numbered") is not None
+                     else lb.upper() not in ("PE", "GND", "G") for x, lb in zip(ls, lab)])
         for pg in root.find("pages"):
             s = sheet_from_xml(ET.fromstring(z.read(pg.get("file"))))
             p.sheets[s.page] = s

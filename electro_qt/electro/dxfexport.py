@@ -194,6 +194,10 @@ class Exporter:
         a = self.attribs(e.style)
         if isinstance(e, m.Line):
             lay.add_line((e.x1, e.y1), (e.x2, e.y2), dxfattribs=a)
+        elif isinstance(e, m.Cloud):
+            from .geometry import cloud_arcs
+            for cx, cy, r, a0, a1 in cloud_arcs(e.x, e.y, e.w, e.h, e.bump):
+                lay.add_arc((cx, cy), r, a0 % 360, a1 % 360, dxfattribs=a)
         elif isinstance(e, m.Rect):
             lay.add_lwpolyline([(e.x, e.y), (e.x + e.w, e.y), (e.x + e.w, e.y + e.h), (e.x, e.y + e.h)],
                                close=True, dxfattribs=a)

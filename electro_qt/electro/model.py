@@ -55,6 +55,14 @@ class Rect:
 
 
 @dataclass
+class Cloud(Rect):
+    """Revision cloud around a rectangle: a chain of arcs bulging outward. `bump` = the length of one scallop
+    (model units). It is a Rect for moving, mirroring, stretching and snapping; geometry.cloud_arcs draws it."""
+    bump: float = 0.3
+    TAG = "cloud"
+
+
+@dataclass
 class Circle:
     cx: float; cy: float; r: float
     style: Style = field(default_factory=Style)
@@ -163,7 +171,7 @@ class Dim:
     TAG = "dim"
 
 
-ENTITY_TYPES = {c.TAG: c for c in (Line, Rect, Circle, Arc, Text, BlockRef, SlotMark, Group, PanelObj, Dim)}
+ENTITY_TYPES = {c.TAG: c for c in (Line, Rect, Cloud, Circle, Arc, Text, BlockRef, SlotMark, Group, PanelObj, Dim)}
 
 
 # ---------------------------------------------------------------- blocks
@@ -281,17 +289,28 @@ class MultilinePreset:
     spacing: float = 0.0
     colors: Optional[list] = None
     labels: Optional[list] = None
+    scheme: str = ""                  # numbering pattern of every wire in the set ("" = AC sets)
+    linetypes: Optional[list] = None  # per wire
+    weights: Optional[list] = None    # per wire, mm (0 = default)
+    numbered: Optional[list] = None   # per wire: gets a wire number (PE usually not)
 
     def __post_init__(self):
         n = len(self.layers)
-        if not 2 <= n <= 4:
-            raise ValueError("a multiline preset has 2-4 wires")
+        if not 1 <= n <= 4:
+            raise ValueError("a wire set has 1-4 wires")
         if self.labels is None:
             self.labels = list(self.layers)
         if self.colors is None:
             self.colors = [7] * n
-        if len(self.labels) != n or len(self.colors) != n:
-            raise ValueError("labels and colors must match the wires")
+        if self.linetypes is None:
+            self.linetypes = ["continuous"] * n
+        if self.weights is None:
+            self.weights = [0.0] * n
+        if self.numbered is None:
+            self.numbered = [str(lb).upper() not in ("PE", "GND", "G") for lb in self.labels]
+        if not (len(self.labels) == len(self.colors) == len(self.linetypes) == len(self.weights)
+                == len(self.numbered) == n):
+            raise ValueError("labels, colors, line types, weights and numbering must match the wires")
 
 
 def make_standard(name, prefix, wires):

@@ -576,6 +576,36 @@ def offset_polyline(points, off):
     return out
 
 
+CLOUD_SWEEP = 150.0            # degrees of the circle each scallop covers
+
+
+def cloud_arcs(x, y, w, h, bump):
+    """Revision-cloud outline of the rectangle (x, y, w, h): [(cx, cy, r, start_deg, end_deg)], counter-clockwise
+    arcs that bulge outward, running counter-clockwise round the rectangle from its lower-left corner. Each side
+    holds a whole number of scallops about `bump` long, so the corners always meet."""
+    out = []
+    if w <= 0 or h <= 0 or bump <= 0:
+        return out
+    corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+    th = math.radians(CLOUD_SWEEP)
+    for i in range(4):
+        (ax, ay), (bx, by) = corners[i], corners[(i + 1) % 4]
+        length = math.hypot(bx - ax, by - ay)
+        n = max(1, round(length / bump))
+        c = length / n
+        ux, uy = (bx - ax) / length, (by - ay) / length
+        r = c / (2 * math.sin(th / 2))
+        d = r * math.cos(th / 2)                       # centre sits this far inside the chord
+        for k in range(n):
+            p0 = (ax + ux * c * k, ay + uy * c * k)
+            p1 = (p0[0] + ux * c, p0[1] + uy * c)
+            cx = (p0[0] + p1[0]) / 2 - uy * d          # left of travel = inside
+            cy = (p0[1] + p1[1]) / 2 + ux * d
+            a0 = math.degrees(math.atan2(p0[1] - cy, p0[0] - cx))
+            out.append((cx, cy, r, a0, a0 + CLOUD_SWEEP))
+    return out
+
+
 def multiline_wires(points, count, spacing):
     """`count` parallel polylines centred on the path. Wire 0 is the top one on a
     horizontal run, the left one on a vertical run (decided by the first segment)."""

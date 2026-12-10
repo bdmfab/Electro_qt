@@ -81,6 +81,7 @@ class EditorScene(QGraphicsScene):
         self.pending_block = None
         self.place_block_name, self.place_rot, self.last_slot, self.last_block = None, 0.0, "", None
         self.grip_drag = None
+        self.cloud_bump = 0.3                 # scallop length for new revision clouds
         self.img_drag = None             # moving / resizing the cover image
         self.img_selected = False
         self._logo_item = None
@@ -124,12 +125,10 @@ class EditorScene(QGraphicsScene):
                                  f"These layers do not exist yet: {names}.\nCreate them with the {preset.name} colors?")
         if r != QMessageBox.StandardButton.Yes:
             return False
+        from .. import wires
         before = self.capture_layer_state()
         for i in missing:
-            label = preset.labels[i]
-            numbered = label.upper() not in UNNUMBERED_LABELS
-            self.layers[preset.layers[i]] = m.Layer(preset.layers[i], preset.colors[i], "wire", numbered,
-                                                    AC_SCHEME if numbered else "", phase=label)
+            self.layers[preset.layers[i]] = wires.layer_for(preset, i)
         self.undo.push(LayerStateCmd(self, before, self.capture_layer_state()))
         return True
 
@@ -659,8 +658,20 @@ class EditorScene(QGraphicsScene):
             self.tool.flip(); self.update(); return
         self._transform_selected("Mirror", lambda e, c: mirror_entity(e, axis, c[0] if axis == "v" else c[1]))
 
+    def cloud_size(self):
+        """Scallop size of the selected revision clouds (also the size new clouds are drawn with)."""
+        from PySide6.QtWidgets import QInputDialog
+        clouds = [e for e in self.selected_entities() if isinstance(e, m.Cloud)]
+        if not clouds:
+            return
+        v, ok = QInputDialog.getDouble(QApplication.activeWindow(), "Revision cloud", "Scallop length (in):",
+                                       clouds[0].bump, 0.05, 5.0, 3)
+        if ok:
+            self.cloud_bump = v
+            self.undo.push(EditCmd(self, "Cloud scallop size", modify=[(c, {"bump": v}) for c in clouds]))
+
     def explode_rects(self):
-        rects = [e for e in self.selected_entities() if isinstance(e, m.Rect)]
+        rects = [e for e in self.selected_entities() if type(e) is m.Rect]
         if not rects:
             return
         lines = []
@@ -729,8 +740,10 @@ class EditorScene(QGraphicsScene):
         lay = [e for e in sel if isinstance(e, m.PanelObj) and e.kind in ("part", "terminals") and not e.tag]
         if lay:
             acts[menu.addAction("Include in BOM" if all(e.xbom for e in lay) else "Exclude from BOM")] = self.toggle_bom
-        if any(isinstance(e, m.Rect) for e in sel):
+        if any(type(e) is m.Rect for e in sel):
             acts[menu.addAction("Explode rectangle into lines")] = self.explode_rects
+        if any(isinstance(e, m.Cloud) for e in sel):
+            acts[menu.addAction("Cloud scallop size...")] = self.cloud_size
         if groups:
             acts[menu.addAction("Ungroup")] = self.ungroup_selected
         if len(sel) == 1 and groups:
@@ -829,6 +842,9 @@ class EditorScene(QGraphicsScene):
                 from .. import panel as pn
                 for i, pt in enumerate(pn.end_points(e)):
                     out.append(("pend", i, pt, e))
+            if isinstance(e, m.Cloud):
+                for i, pt in enumerate(((e.x, e.y), (e.x + e.w, e.y), (e.x + e.w, e.y + e.h), (e.x, e.y + e.h))):
+                    out.append(("cnr", i, pt, e))
             if isinstance(e, m.Circle):
                 kind, key, pt = circle_grip(e)
                 out.append((kind, key, pt, e))
@@ -867,6 +883,10 @@ class EditorScene(QGraphicsScene):
         elif kind == "pend":
             self.grip_drag = {"kind": kind, "key": key, "ent": e, "tops": [e],
                               "before": [(e, {"cx": e.cx, "cy": e.cy, "w": e.w})]}
+        elif kind == "cnr":
+            opp = ((e.x + e.w, e.y + e.h), (e.x, e.y + e.h), (e.x, e.y), (e.x + e.w, e.y))[key]
+            self.grip_drag = {"kind": kind, "key": key, "ent": e, "tops": [e], "opp": opp,
+                              "before": [(e, {"x": e.x, "y": e.y, "w": e.w, "h": e.h})]}
         elif kind == "label":
             self.grip_drag = {"kind": kind, "ent": e, "tops": [e], "before": [(e, {"props": dict(e.props)})],
                               "pt": pt, "off": bk.label_offset(e)}
@@ -899,6 +919,11 @@ class EditorScene(QGraphicsScene):
         elif kind == "dp2":
             e.x2, e.y2 = self.cursor.point
             e.a2 = ""
+        elif kind == "cnr":
+            x, y = self.cursor.point
+            ox, oy = d["opp"]
+            if abs(x - ox) >= 0.05 and abs(y - oy) >= 0.05:
+                e.x, e.y, e.w, e.h = min(x, ox), min(y, oy), abs(x - ox), abs(y - oy)
         elif kind == "pend":
             from .. import panel as pn
             i = 0 if pn.axis(e) == "x" else 1
@@ -929,11 +954,11 @@ class EditorScene(QGraphicsScene):
         self.undo.push(StateCmd(self, d["tops"], d["before"], after,
                                 {"mid": "Move segment", "end": "Move end", "radius": "Resize circle", "label": "Move label",
                                  "pend": "Resize rail / duct", "dpos": "Move dimension", "dp1": "Move dimension point",
-                                 "dp2": "Move dimension point"}[d["kind"]]))
+                                 "dp2": "Move dimension point", "cnr": "Resize cloud"}[d["kind"]]))
 
     def _paint_grips(self, p, vs):
         h = 5.0 / vs
-        colors = {"end": "#4d9dff", "mid": "#7ad07a", "radius": "#ff9f43", "label": "#c77dff", "pend": "#ffd400", "dpos": "#ffd400", "dp1": "#4d9dff", "dp2": "#4d9dff"}
+        colors = {"end": "#4d9dff", "mid": "#7ad07a", "radius": "#ff9f43", "label": "#c77dff", "pend": "#ffd400", "dpos": "#ffd400", "dp1": "#4d9dff", "dp2": "#4d9dff", "cnr": "#ff9f43"}
         for kind, key, (x, y), e in self.grips():
             active = (self.grip_drag is not None and self.grip_drag["ent"] is e and self.grip_drag["kind"] == kind) \
                 or self.grip_hover == (kind, key, id(e))

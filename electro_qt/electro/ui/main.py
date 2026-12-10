@@ -14,7 +14,7 @@ from ..templates import default_templates, sheet_from_template
 from .scene import EditorScene, DEFAULT_BG
 from .commands import LayerStateCmd
 from .layers import LayerDialog
-from .presets import PresetDialog
+from .presets import WiresDialog
 from .titledlg import TitleBlockDialog
 from .textdlg import fill_color_combo
 from .view import EditorView
@@ -35,7 +35,7 @@ STANDARDS_BOX_W = 120    # colour standard drop-down
 STYLES_BOX_W = 85        # text style drop-down
 
 TOOL_KEYS = {"select": "V", "line": "L", "rect": "R", "circle": "C", "arc": "A", "dot": "D", "text": "T",
-             "trim": "X", "fillet": "F", "chamfer": "H", "multiline": "M", "slot": "S"}
+             "trim": "X", "fillet": "F", "chamfer": "H", "wires": "W", "cloud": "K", "slot": "S"}
 
 
 def default_project() -> m.Project:
@@ -323,6 +323,7 @@ class MainWindow(QMainWindow):
         lm.addAction(self._act("&Apply block edit", lambda: self.on_apply_block_edit(), "Ctrl+Shift+B"))
         lm.addAction(self._act("&Update project blocks from library...", self.on_update_from_library))
         lm.addAction(self._act("&Reload library", self.on_reload_library))
+        lm.addAction(self._act("&Header styles...", self.on_header_styles))
         lm.addSeparator()
         lm.addAction(self._act("Library &folder...", self.on_choose_library))
         lm.addAction(self._act("Use the &default library folder", self.on_default_library))
@@ -381,15 +382,14 @@ class MainWindow(QMainWindow):
         tb2.addWidget(self.layer_box)
         tb2.addSeparator()
 
-        tb2.addAction(self._act("Standards...", self.on_presets))
-        self.preset_box = QComboBox(); self.preset_box.setToolTip("Color standard for the Multiline tool (M)")
+        tb2.addAction(self._act("Wires...", self.on_wires))
+        self.preset_box = QComboBox(); self.preset_box.setToolTip("Wire set the Wires tool (W) draws")
         self.preset_box.setMinimumWidth(STANDARDS_BOX_W)
         self.preset_box.setMaximumWidth(STANDARDS_BOX_W)
         self.preset_box.currentIndexChanged.connect(self._ui_changed)
         tb2.addWidget(self.preset_box)
         tb2.addSeparator()
 
-        tb2.addAction(self._act("Header styles...", self.on_header_styles))
 
         self.refresh_layers()
         self.refresh_presets()
@@ -478,11 +478,13 @@ class MainWindow(QMainWindow):
     def on_layers(self):
         sc = self.scene_
         used = {e.style.layer for s in self.project.sheets.values() for e in walk(s.entities)}
-        dlg = LayerDialog(self, self.project.layers, used, self.project.prefix_rules, self.project.schemes)
+        dlg = LayerDialog(self, self.project.layers, used)
         if not dlg.exec():
             return
         new_layers, renames = dlg.result_layers()
-        self.project.schemes = dlg.result_schemes()
+        for k, lay in self.project.layers.items():           # wire layers are the Wires dialog's
+            if lay.kind == "wire":
+                new_layers[k] = lay
         before = sc.capture_layer_state()
         self.project.layers.clear()
         self.project.layers.update(new_layers)
@@ -1114,22 +1116,27 @@ class MainWindow(QMainWindow):
         folder = self._export_target("pdf")
         if not folder:
             return
+        from .resultdlg import ExportProgressDialog
+        prog = None
         try:
             os.makedirs(folder, exist_ok=True)
             nb.update(self.project)
             pages = sorted(self.project.sheets) if every else [sc.sheet.page]
             sheets = [self.project.sheets[p] for p in pages]
-            written = []
-            for sh in sheets:
-                path = os.path.join(folder, exportnames.sheet_stem(sh) + ".pdf")
-                write_pdf(path, self.project, [sh], exportnames.tab_label(sh)); written.append(path)
             refs = self._reference_keys() if every else []
-            note = ""
-            if every and (len(sheets) > 1 or refs):
-                job = exportnames.job_stem(self.project, self.path)
-                path = os.path.join(folder, job + ".pdf")
-                write_pdf(path, self.project, sheets, job); written.append(path)
-                if refs:                                    # reference PDFs follow the drawings in the job file
+            merged = every and (len(sheets) > 1 or bool(refs))
+            job = exportnames.job_stem(self.project, self.path) if merged else ""
+            jobs = [(os.path.join(folder, exportnames.sheet_stem(sh) + ".pdf"), [sh], exportnames.tab_label(sh))
+                    for sh in sheets]
+            if merged:
+                jobs.append((os.path.join(folder, job + ".pdf"), sheets, job))
+            prog = ExportProgressDialog(self, "PDF export", [os.path.basename(j[0]) for j in jobs])
+            prog.show()
+            written, note = [], ""
+            for i, (path, shs, title) in enumerate(jobs):
+                prog.start(i)
+                write_pdf(path, self.project, shs, title); written.append(path)
+                if merged and i == len(jobs) - 1 and refs:    # reference PDFs follow the drawings in the job file
                     from .. import pdfmerge
                     if not pdfmerge.available():
                         note = " The reference PDFs were left out: pip install pypdf to add them."
@@ -1137,8 +1144,12 @@ class MainWindow(QMainWindow):
                         bad = pdfmerge.append_pdfs(path, [self.project.assets[k] for k in refs])
                         note = f" Reference PDFs added: {len(refs) - len(bad)}." + \
                                (f" Could not read: {', '.join(refs[i][4:] for i in bad)}." if bad else "")
+                prog.file_done(i)
+            prog.close()
         except Exception as e:                           # noqa: BLE001
             import traceback
+            if prog is not None:
+                prog.close()
             box = QMessageBox(QMessageBox.Icon.Warning, "PDF export", f"Could not write the PDF:\n{type(e).__name__}: {e}", parent=self)
             box.setDetailedText(traceback.format_exc())
             box.exec(); return
@@ -1324,13 +1335,48 @@ class MainWindow(QMainWindow):
                                     "These tags appear on more than one part. That is expected for a coil and its "
                                     "contacts; check the rest:\n\n" + "\n".join(lines[:25]))
 
-    def on_presets(self):
-        dlg = PresetDialog(self, self.project.multiline_presets, list(self.project.layers))
-        if dlg.exec():
-            self.project.multiline_presets = dict(dlg.result_presets())
-            self._extra_dirty = True
-            self.refresh_presets()
-            self._title()
+    def on_wires(self):
+        from .. import wires
+        wires.adopt_wire_layers(self.project)
+        sc = self.scene_
+        used = {e.style.layer for s in self.project.sheets.values() for e in walk(s.entities)}
+        dlg = WiresDialog(self, self.project.multiline_presets, self.project.layers, self.project.schemes,
+                          self.project.prefix_rules, used)
+        if not dlg.exec():
+            return
+        before = sc.capture_layer_state()
+        self.project.schemes = dlg.result_schemes()
+        renames = dlg.result_renames()
+        for old, new in renames.items():                       # a renamed wire layer is renamed everywhere
+            lay = self.project.layers.pop(old, None)
+            if lay is not None:
+                lay.name = new
+                self.project.layers[new] = lay
+            for s in self.project.sheets.values():
+                for e in walk(s.entities):
+                    if e.style.layer == old:
+                        e.style.layer = new
+            for s2 in self._scenes():
+                if s2.current_layer == old:
+                    s2.current_layer = new
+        keep = wires.apply_sets(self.project, dlg.result_presets(),
+                                {renames.get(u, u) for u in used})
+        for s in self.project.sheets.values():
+            for e in walk(s.entities):
+                if isinstance(e, m.Line):
+                    if sc.is_numbered_wire(e.style.layer):
+                        e.number = e.number or m.WireNumber("auto", "")
+                    else:
+                        e.number = None
+        if keep:                                               # still drawn on: stay as one-wire sets
+            wires.adopt_wire_layers(self.project)
+            QMessageBox.information(self, "Wires", "These layers still have drawing objects on them, so they were "
+                                    "kept as one-wire sets: " + ", ".join(keep))
+        sc.undo.push(LayerStateCmd(sc, before, sc.capture_layer_state()))
+        self._extra_dirty = True
+        self.refresh_layers()
+        self.refresh_presets()
+        self._title()
         self.view.setFocus()
 
     def on_grid_divisions(self):
@@ -1782,6 +1828,7 @@ ICON = os.path.join(os.path.dirname(__file__), "resources", "icon.png")
 def main(argv=None):
     app = QApplication(argv or sys.argv)
     app.setApplicationName("Electro_qt")
+    app.setDesktopFileName("electro_qt")           # Linux: ties the window to the installed launcher and its icon
     if sys.platform == "win32":                    # own taskbar entry / icon instead of python's
         try:
             import ctypes

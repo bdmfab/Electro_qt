@@ -187,9 +187,13 @@ class PartPropertiesDialog(QDialog):
         for hn in (project.header_styles if project is not None else ()):
             self.hdr.addItem(hn, hn)
         self.hdr.setCurrentIndex(max(0, self.hdr.findData(b.header)) if b else 0)
-        self.hdr.setToolTip("How the label text looks: one styled header (Edit > Header styles...), "
+        self.hdr.setToolTip("How the label text looks: one styled header (Library > Header styles...), "
                             "or separate plain lines")
-        self._row("hdr", "Header style" + allc, self.hdr)
+        self._project = project
+        hbtn = QPushButton("Styles...")
+        hbtn.setToolTip("Edit the header styles")
+        hbtn.clicked.connect(self._edit_header_styles)
+        self._row("hdr", "Header style" + allc, self.hdr, hbtn)
         self.origin = None
         if slot_names is not None and self.make:
             self.origin = QComboBox()
@@ -243,6 +247,21 @@ class PartPropertiesDialog(QDialog):
         for i, w in enumerate(widgets):
             h.addWidget(w, 1 if i == 0 else 0)
         return h
+
+    def _edit_header_styles(self):
+        w = self.parent()
+        while w is not None and not hasattr(w, "on_header_styles"):
+            w = w.parent()
+        if w is None:
+            return
+        keep = self.hdr.currentData()
+        w.on_header_styles()
+        proj = self._project
+        self.hdr.clear()
+        self.hdr.addItem("None (separate lines)", "")
+        for hn in (proj.header_styles if proj is not None else ()):
+            self.hdr.addItem(hn, hn)
+        self.hdr.setCurrentIndex(max(0, self.hdr.findData(keep)))
 
     def _row(self, key, label, *widgets):
         box = QWidget(); box.setLayout(self._line(label, *widgets))

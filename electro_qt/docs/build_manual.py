@@ -110,7 +110,9 @@ def build():
     h2("Install and start")
     bl("<b>Windows:</b> run <b>Electro_qt_Setup.exe</b>, or unzip the program folder anywhere and run "
        "<b>Electro_qt.exe</b>. No Python is needed.",
-       "<b>Linux:</b> unpack the .tar.gz anywhere and run <b>Electro_qt</b>. If it will not start, install the "
+       "<b>Linux:</b> unpack the .tar.gz and run <b>./install_linux.sh</b> inside it: it adds Electro_qt (with its icon) "
+       "to the applications menu (<b>--system</b> for everyone, <b>--uninstall</b> to remove). Or just run <b>Electro_qt</b> "
+       "from the folder. If it will not start, install the "
        "Qt helper library once: <font face='Courier'>sudo apt install libxcb-cursor0</font>.",
        "<b>From source:</b> <font face='Courier'>pip install -r requirements.txt</font>, then "
        "<font face='Courier'>python run_electro.py</font>.")
@@ -130,8 +132,8 @@ def build():
             "folders). Save the job first."]], [2.3, 4.4])
     h2("A first drawing")
     bl("File &gt; New gives one 11x17 sheet. Draw with the tools on the toolbar (section 3).",
-       "Press <b>Ctrl+L</b> and make your layers (a wire layer for each voltage). Wires are lines on a layer "
-       "marked <i>Wire layer</i>.",
+       "Press <b>Ctrl+L</b> to make your drawing layers. Open <b>Wires...</b> and make a wire set for each "
+       "voltage; wires are lines on the layers of a wire set.",
        "Place parts from the Library dock, mark the start of each wire (right-click &gt; Mark wire, or <b>Q</b>), "
        "then press <b>F5</b> to number every wire.",
        "File &gt; Export gives you PDF, DXF and the reports.")
@@ -141,9 +143,9 @@ def build():
     table([["Part", "What it does"],
            ["Tabs", "One tab per sheet. Block-edit tabs ('Block: NAME'), DXF scratch tabs and reference-PDF tabs "
             "open beside them. Panel layouts are always the last sheets."],
-           ["Tool toolbar", "Select, Line, Rect, Circle, Arc, Dot, Text, Trim, Fillet, Chamfer, Multiline, Slot. "
+           ["Tool toolbar", "Select, Line, Rect, Cloud, Circle, Arc, Dot, Text, Trim, Fillet, Chamfer, Wires, Slot. "
             "A tool returns to Select when it finishes."],
-           ["Second toolbar", "Layers..., current layer, Standards..., Header styles..."],
+           ["Second toolbar", "Layers..., current layer, Wires..., wire set"],
            ["Panel toolbar", "Appears to the right of the tools whenever a panel layout sheet is open."],
            ["Library dock (left)", "The block library as a folder tree. Double-click a block to place it."],
            ["Properties dock (right)", "Layer, colour, line weight, radius, device tag and the Part properties "
@@ -172,10 +174,11 @@ def build():
            ["V", "Select", "Click, or drag a box. Hold a click for 300 ms before dragging an object, so a click never nudges it."],
            ["L", "Line", "Click points; Esc or right-click ends. Type a length and press Enter or Space."],
            ["R / C / A", "Rectangle / Circle / Arc", "Arc: click both ends, then move the centre to set the radius."],
+           ["K", "Cloud", "Revision cloud: click two opposite corners. Select it for corner grips (resize); right-click &gt; Cloud scallop size sets the arc length. Put it on your own revision layer."],
            ["D", "Dot", "A filled dot (a junction)."],
            ["T", "Text", "Opens the text editor (below)."],
            ["X / F / H", "Trim / Fillet / Chamfer", "Click the part of each line to keep. Fillet and chamfer take a typed value."],
-           ["M", "Multiline", "Parallel wires, one layer each, from the active preset (Standards...)."],
+           ["W", "Wires", "Draws the selected wire set: one wire, or parallel wires, one layer each (Wires...)."],
            ["S", "Slot", "Marks where a wire lands on a part (section 5)."],
            ["Q", "Mark wire", "Marks the selected wire (or the one under the cursor) as a numbering start."]],
           [0.9, 1.6, 4.2])
@@ -185,12 +188,15 @@ def build():
        "Mouse wheel zooms, middle-drag pans, <b>Home</b> fits everything.",
        "Objects under the cursor turn magenta in Select, Trim, Fillet and Chamfer.")
     h2("Layers and colours")
-    p("<b>Layers...</b> (Ctrl+L) holds your layers: colour, line type, line weight. Tick <i>Wire layer</i> to "
-      "give the layer wire-numbering options (a scheme, and a phase for AC). Layers are made by you; blocks bring "
+    p("<b>Layers...</b> (Ctrl+L) holds your drawing layers: colour, line type, line weight. Wire layers are "
+      "not listed there; they belong to the wire sets in <b>Wires...</b>. Layers are made by you; blocks bring "
       "the layers they need when placed. Colour and line weight can be overridden per object in the Properties "
       "dock.")
-    p("<b>Standards...</b> and <b>Multiline (M)</b>: a standard names a set of parallel wires (for example 3 "
-      "phase + PE) with a layer and colour each. Pick one and draw; missing layers are offered for creation.")
+    p("<b>Wires...</b> and <b>Wires (W)</b>: every wire is made in the Wires dialog. A <i>wire set</i> has a name, "
+      "a numbering scheme and its wires. Each wire has a label (L1, L2, N, PE...), a layer, colour, line type, "
+      "line weight and a Number tick. The AC schemes have a quantity (1 to 4 wires drawn together); a DC scheme "
+      "draws one wire. Layers are made and kept up to date from here and are named from the set "
+      "(\"480 VAC L1\"). Older wire layers become one-wire sets. Pick a set in the toolbar box and press W.")
     h2("Editing")
     bl("<b>Copy / Cut / Paste</b> (Ctrl+C / X / V) ask for a base point; the clipboard is shared across sheets.",
        "<b>Rotate</b> (Ctrl+R, Ctrl+Shift+R, custom angle) and <b>Mirror</b> (Ctrl+M, Ctrl+Shift+M).",
@@ -315,7 +321,7 @@ def build():
     p("A <b>header style</b> says how a part's label text looks. Define styles once for the job and let each "
       "block pick one, so you never edit text part by part.")
     h2("Make a style")
-    bl("Click <b>Header styles...</b> on the second toolbar. New, Rename, Copy and Delete manage the list "
+    bl("Choose <b>Library &gt; Header styles...</b>, or click <b>Styles...</b> beside the Header style box in Part properties. New, Rename, Copy and Delete manage the list "
        "(at least one style must remain).",
        "<b>Edit text, sizes and colours...</b> opens the text editor. Type the header as it should read, one line "
        "per field:",)
@@ -361,7 +367,7 @@ def build():
             "Terminal blocks on a panel layout are added, grouped by part number. Off-page connectors and "
             "excluded parts are left out; the window warns about blank part numbers."],
            ["PDF - all sheets", "<b>pdf/&lt;tab name&gt;.pdf</b> per sheet and one merged <b>pdf/&lt;Job&gt;.pdf</b>. "
-            "Vector, black on white. Reference PDFs are appended to the merged file."],
+            "Vector, black on white. A progress window lists each file as it is made. Reference PDFs are appended to the merged file."],
            ["PDF - this sheet", "Just the current sheet."],
            ["DXF", "<b>dxf/&lt;tab name&gt;.dxf</b> per sheet: parts as real blocks with attributes (TAG, "
             "DESCRIPTION, PART_NUMBER, MANUFACTURER, XREF, TERM1..n, HEADER), layers keep colour, line type and "
@@ -461,9 +467,9 @@ def build():
     # ------------------------------------------------------------------ 11
     h1("11. Quick reference")
     table([["Key", "Action"],
-           ["V L R C A D T", "Select, Line, Rect, Circle, Arc, Dot, Text"],
+           ["V L R K C A D T", "Select, Line, Rect, Cloud, Circle, Arc, Dot, Text"],
            ["X F H", "Trim, Fillet, Chamfer"],
-           ["M / S", "Multiline / Slot"],
+           ["W / S", "Wires / Slot"],
            ["Q", "Mark the wire (numbering start)"],
            ["F5", "Update wire numbers"],
            ["F7 F8 F9 F3", "Grid, Ortho, Snap grid, Object snap"],

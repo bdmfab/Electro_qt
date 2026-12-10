@@ -393,3 +393,20 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 - **Packaging** (`packaging/`): `build_windows.bat` (PyInstaller one-folder + Inno Setup installer `dist\Electro_qt_Setup.exe`), `build_linux.sh` (PyInstaller one-folder + `dist/Electro_qt-<version>-linux.tar.gz`), `electro_qt.spec`, `electro_qt.iss`, `electro_qt.desktop`. Also `pyproject.toml` / `requirements.txt` (`pip install .`).
 - A packaged build keeps the default block library in the user's data folder (`%APPDATA%\Electro_qt\blocks`, `~/.local/share/Electro_qt/blocks`), filled once from the shipped `blocks`, because the install folder may be read-only (`electro/paths.py`). Preferences stay in QSettings (registry / ~/.config).
 - Build on each target system (a Windows build must be made on Windows, a Linux build on Linux). The installer and packaged builds have not been built or run here.
+
+## 0.25.0 - Wires
+- **Multiline is now Wires (W)**; **Standards is now Wires...** A *wire set* has a name, numbering scheme and 1-4 wires (AC schemes have a quantity, DC draws one). Each wire: label, layer, colour, line type, line weight, numbered or not. All wire layers are created and kept in step from this dialog (`electro/wires.py`); renaming a layer there renames it everywhere.
+- **Layers dialog** shows drawing layers only (no Wire layer tick, no numbering box). Existing wire layers not in a set become one-wire sets. Deleting a wire that has drawing on its layer keeps the layer as a one-wire set.
+- A one-wire set draws plain lines (no bundle).
+- **Header styles** moved: Library > Header styles..., and a Styles... button beside the Header style box in Part properties. Removed from the toolbar.
+- **PDF export** shows a progress window listing each file as it is made, then the result window.
+- Manual updated.
+
+## 0.25.1
+- Fixed: the PDF progress window would not close (a method name clashed with Qt's own `done`).
+- Fixed: Wires dialog refused every click with "layer name already used". The default sets (e.g. 480 VAC 3ph+PE and 3ph) share layers on purpose; sharing is allowed again, and editing a shared layer's colour / line type / weight / number tick updates every set that uses it.
+
+## 0.26.0 - packaging, icon, revision cloud
+- **Smaller package:** `packaging/electro_qt.spec` excludes the PySide6 modules the program never imports (web engine, 3D, QML/Quick, multimedia, charts, ...). Only QtCore / QtGui / QtWidgets / QtPdf / QtPdfWidgets remain. Rebuild to see the new size.
+- **Icon is part of the install:** Windows - the exe, installer, uninstaller, Start-menu and desktop shortcuts carry `icon.ico` (installed as `Electro_qt.ico`). Linux - the tarball holds `install_linux.sh` (per-user in `~/.local`, or `--system`, `--uninstall`) that installs the program, a menu entry and the icon; the window is tied to that launcher (`setDesktopFileName`).
+- **Revision cloud (K):** click two opposite corners; the rectangle is outlined with scallops (`Cloud`, a `Rect` that draws arcs, saved in the job, exported to DXF as arcs). Select it for corner grips to stretch; right-click > Cloud scallop size... (default 0.3 in; also used for new clouds). Moves, copies, rotates in 90 degree steps and mirrors like a rectangle.

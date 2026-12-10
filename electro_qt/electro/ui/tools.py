@@ -154,6 +154,41 @@ class RectTool(Tool):
                                   f"{abs(self.cur[0]-self.c1[0]):.3f} x {abs(self.cur[1]-self.c1[1]):.3f}", vs)
 
 
+class CloudTool(Tool):
+    """Revision cloud: click two opposite corners; the rectangle between them is outlined with scallops."""
+    name = "cloud"
+
+    def __init__(self, scene):
+        super().__init__(scene); self.c1 = None
+
+    def hint(self):
+        return ("Revision cloud: click first corner" if self.c1 is None
+                else "Revision cloud: click opposite corner  (grips resize it; right-click > Cloud scallop size)")
+
+    def press(self, pt):
+        if self.c1 is None:
+            self.c1 = pt
+        elif pt[0] != self.c1[0] and pt[1] != self.c1[1]:
+            x0, y0 = min(pt[0], self.c1[0]), min(pt[1], self.c1[1])
+            self.scene.add_entities([m.Cloud(x0, y0, abs(pt[0] - self.c1[0]), abs(pt[1] - self.c1[1]),
+                                             self.scene.new_style(), bump=self.scene.cloud_bump)], "Revision cloud")
+            self.scene.tool_done()
+
+    def cancel(self): self.c1 = None; self.typed = ""
+
+    def paint(self, p, vs):
+        if self.c1:
+            from ..geometry import cloud_arcs
+            p.setPen(self._pen())
+            x0, y0 = min(self.c1[0], self.cur[0]), min(self.c1[1], self.cur[1])
+            for cx, cy, r, a0, a1 in cloud_arcs(x0, y0, abs(self.cur[0] - self.c1[0]), abs(self.cur[1] - self.c1[1]),
+                                                self.scene.cloud_bump):
+                pts = [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / 12)),
+                        cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / 12))) for i in range(13)]
+                for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+                    p.drawLine(QLineF(ax, ay, bx, by))
+
+
 class CircleTool(Tool):
     name = "circle"
 
@@ -430,12 +465,12 @@ class EdgePicker:
         self._virtual, self._used = {}, {}
 
 
-class MultilineTool(Tool):
-    """Draw 2-4 parallel wires at once (e.g. L1 brown, L2 orange, L3 yellow, PE green).
+class WiresTool(Tool):
+    """Draw a wire set: one wire, or 2-4 parallel wires at once (e.g. L1 brown, L2 orange, L3 yellow, PE green).
     Click points along the path; Enter / Space / right-click finishes, Esc discards.
     Each wire goes on its own layer from the active preset; corners are mitred and
     the wires are recorded as one bundle."""
-    name = "multiline"
+    name = "wires"
 
     def __init__(self, scene):
         super().__init__(scene)
@@ -452,8 +487,8 @@ class MultilineTool(Tool):
 
     def hint(self):
         if self.preset is None:
-            return "Multiline: no preset defined (Multiline presets...)"
-        base = f"Multiline [{self.preset.name}: {' / '.join(self.preset.layers)}]"
+            return "Wires: no wire set defined (Wires...)"
+        base = f"Wires [{self.preset.name}: {' / '.join(self.preset.layers)}]"
         if not self.points:
             return base + ": click start point"
         return base + ": click next point, or type a length + Enter. Enter / right-click finishes, Esc cancels"
@@ -495,9 +530,10 @@ class MultilineTool(Tool):
             poly = trim_wire_start(poly, layer, existing)       # L2 / L3 start at their own bus
             for a, b in zip(poly, poly[1:]):
                 lines.append(m.Line(a[0], a[1], b[0], b[1], m.Style(layer=layer)))
-        sc.undo.beginMacro("Multiline")
-        sc.add_entities(lines, "Multiline")
-        sc.undo.push(AddBundleCmd(sc.sheet, m.Bundle([ln.id for ln in lines], self.preset.name, self._spacing())))
+        sc.undo.beginMacro("Wires")
+        sc.add_entities(lines, "Wires")
+        if n > 1:
+            sc.undo.push(AddBundleCmd(sc.sheet, m.Bundle([ln.id for ln in lines], self.preset.name, self._spacing())))
         sc.undo.endMacro()
 
     def cancel(self): self.points = []; self.typed = ""
@@ -796,9 +832,9 @@ class ResizeTool(Tool):
             self.scene.draw_label(p, self.cur, f"{bb[2]-bb[0]:.3f} x {bb[3]-bb[1]:.3f}", vs)
 
 
-TOOLS = {"select": SelectTool, "line": LineTool, "rect": RectTool, "circle": CircleTool,
+TOOLS = {"select": SelectTool, "line": LineTool, "rect": RectTool, "cloud": CloudTool, "circle": CircleTool,
          "dot": DotTool, "text": TextTool, "trim": TrimTool, "fillet": FilletTool,
-         "chamfer": ChamferTool, "multiline": MultilineTool, "paste": PasteTool, "resize": ResizeTool,
+         "chamfer": ChamferTool, "wires": WiresTool, "paste": PasteTool, "resize": ResizeTool,
          "slot": SlotTool, "place": PlaceBlockTool, "origin": OriginTool,
          "arc": ArcTool, "base": BasePointTool}
 

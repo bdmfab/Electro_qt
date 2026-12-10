@@ -142,6 +142,31 @@ class RectItem(_Common, QGraphicsRectItem):
         painter.drawRect(self.rect())
 
 
+class CloudItem(_Common, QGraphicsPathItem):
+    """Revision cloud: the scallops of geometry.cloud_arcs drawn as a chain of arcs."""
+    def __init__(self, e: m.Cloud, layers, scene_ref):
+        from ..geometry import cloud_arcs
+        path = QPainterPath()
+        for cx, cy, r, a0, a1 in cloud_arcs(e.x, e.y, e.w, e.h, e.bump):
+            for i in range(13):
+                a = math.radians(a0 + (a1 - a0) * i / 12)
+                pt = QPointF(cx + r * math.cos(a), cy + r * math.sin(a))
+                path.moveTo(pt) if (i == 0 and path.isEmpty()) else path.lineTo(pt)
+        super().__init__(path)
+        self._setup(e, layers, scene_ref)
+
+    def shape(self):
+        s = QPainterPathStroker(); s.setWidth(HIT_WIDTH)
+        return s.createStroke(self.path())
+
+    def boundingRect(self):
+        return self.shape().boundingRect()
+
+    def paint(self, painter, option, widget=None):
+        painter.setPen(self.pen()); painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(self.path())
+
+
 PANEL_COLORS = {"plate": ("#3a4048", "#e9ecef"), "rail": ("#8aa0b8", "#9db2c8"),
                 "duct": ("#c9b458", "#e3d28a"), "part": ("#4f8fd0", "#a9cdf0"),
                 "terminals": ("#3fae8f", "#9fdcc9")}      # (dark, light) fill
@@ -650,6 +675,7 @@ def build_item(e, layers, scene_ref):
     if isinstance(e, m.Line): return LineItem(e, layers, scene_ref)
     if isinstance(e, m.PanelObj): return PanelItem(e, layers, scene_ref)
     if isinstance(e, m.Dim): return DimItem(e, layers, scene_ref)
+    if isinstance(e, m.Cloud): return CloudItem(e, layers, scene_ref)
     if isinstance(e, m.Rect): return RectItem(e, layers, scene_ref)
     if isinstance(e, m.Circle): return CircleItem(e, layers, scene_ref)
     if isinstance(e, m.Arc): return ArcItem(e, layers, scene_ref)

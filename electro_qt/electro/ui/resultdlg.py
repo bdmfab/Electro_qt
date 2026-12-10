@@ -42,3 +42,39 @@ class ExportResultDialog(QDialog):
         row.addWidget(op); row.addStretch(); row.addWidget(ok)
         lay.addLayout(row)
         self.resize(520, 120 + 24 * min(max(len(files), 3), 14) + (90 if warnings else 0))
+
+
+class ExportProgressDialog(QDialog):
+    """Shown while an export runs: the files being made (done ones ticked) and a progress bar."""
+    def __init__(self, parent, title, names):
+        super().__init__(parent)
+        from PySide6.QtWidgets import QProgressBar
+        self.setWindowTitle(title)
+        self.setWindowModality(Qt.WindowModality.WindowModal)
+        self.resize(460, 300)
+        self.names = list(names)
+        lay = QVBoxLayout(self)
+        self.head = QLabel("Starting...")
+        lay.addWidget(self.head)
+        self.box = QListWidget()
+        for n in self.names:
+            self.box.addItem(f"      {n}")
+        lay.addWidget(self.box, 1)
+        self.bar = QProgressBar()
+        self.bar.setRange(0, max(1, len(self.names)))
+        lay.addWidget(self.bar)
+
+    def start(self, i):
+        """File i is being made."""
+        from PySide6.QtWidgets import QApplication
+        self.head.setText(f"Creating {self.names[i]}  ({i + 1} of {len(self.names)})")
+        self.box.item(i).setText(f"  ->  {self.names[i]}")
+        self.box.setCurrentRow(i)
+        self.bar.setValue(i)
+        QApplication.processEvents()
+
+    def file_done(self, i):
+        from PySide6.QtWidgets import QApplication
+        self.box.item(i).setText(f"  OK  {self.names[i]}")
+        self.bar.setValue(i + 1)
+        QApplication.processEvents()

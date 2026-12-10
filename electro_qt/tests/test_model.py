@@ -1716,3 +1716,55 @@ def test_header_gap_can_be_negative():
     p.header_styles["Big"].gap = -0.05
     y1 = [e for e in bk.resolved_entities(p, sh, blk, ref) if isinstance(e, m.Text)][0].y
     assert abs((y0 - y1) - 0.15) < 1e-9
+
+
+def test_wire_sets_sync_adopt_and_apply(tmp_path):
+    from electro import wires, xmlio
+    p = m.Project("w")
+    ac = m.MultilinePreset("480 VAC", ["480 L1", "480 L2", "480 PE"], 0.0, [10, 40, 3], ["L1", "L2", "PE"])
+    dc = m.MultilinePreset("24 VDC", ["24V+"], 0.0, [1], ["+"], "<page><zone><incident>", ["dashed"], [0.5], [True])
+    p.multiline_presets = {"480 VAC": ac, "24 VDC": dc}
+    wires.sync_layers(p)
+    assert p.layers["480 L1"].scheme == wires.AC_SETS and p.layers["480 L1"].phase == "L1"
+    assert not p.layers["480 PE"].numbered and p.layers["480 PE"].scheme == ""
+    assert p.layers["24V+"].linetype == "dashed" and p.layers["24V+"].scheme == "<page><zone><incident>"
+    assert wires.has_quantity(wires.AC_SETS) and not wires.has_quantity("<page><zone><incident>")
+    p.layers["OLD"] = m.Layer("OLD", 5, "wire", True, "<g_incident>")                  # a wire layer no set owns
+    assert wires.adopt_wire_layers(p) == 1 and p.multiline_presets["OLD"].layers == ["OLD"]
+    assert wires.adopt_wire_layers(p) == 0
+    f = str(tmp_path / "w.eqt"); p.add_sheet(m.Sheet(1)); xmlio.save_project(p, f)
+    q = xmlio.load_project(f)
+    assert q.multiline_presets["24 VDC"].linetypes == ["dashed"] and q.multiline_presets["24 VDC"].scheme == "<page><zone><incident>"
+    assert q.multiline_presets["480 VAC"].numbered == [True, True, False]
+    sets = {"480 VAC": m.MultilinePreset("480 VAC", ["480 L1", "480 L2"], 0.0, [10, 40], ["L1", "L2"])}
+    keep = wires.apply_sets(p, sets, used_layers={"480 PE"})
+    assert keep == ["480 PE"] and "480 PE" in p.layers and "24V+" not in p.layers
+
+
+# ------------------------------------------------------------- revision cloud
+def test_cloud_arcs_close_and_bulge_outward():
+    import math
+    from electro.geometry import cloud_arcs, translate, bounds
+    arcs = cloud_arcs(1.0, 2.0, 2.0, 1.0, 0.3)
+    assert len(arcs) == round(2 / .3) * 2 + round(1 / .3) * 2
+    ends = []
+    for cx, cy, r, a0, a1 in arcs:
+        ends.append(((cx + r * math.cos(math.radians(a0)), cy + r * math.sin(math.radians(a0))),
+                     (cx + r * math.cos(math.radians(a1)), cy + r * math.sin(math.radians(a1)))))
+        mid = math.radians((a0 + a1) / 2)                       # the bulge point lies outside the rectangle
+        mx, my = cx + r * math.cos(mid), cy + r * math.sin(mid)
+        assert not (1.0 + 1e-9 < mx < 3.0 - 1e-9 and 2.0 + 1e-9 < my < 3.0 - 1e-9)
+    for (a, b), (c, d) in zip(ends, ends[1:] + ends[:1]):       # each scallop starts where the last one ended
+        assert math.hypot(b[0] - c[0], b[1] - c[1]) < 1e-9
+    assert cloud_arcs(0, 0, 0, 1, 0.3) == []
+    cl = m.Cloud(1, 2, 2, 1)
+    translate(cl, 1, 1)
+    assert (cl.x, cl.y, cl.bump) == (2, 3, 0.3)
+
+
+def test_cloud_roundtrip_and_dxf_registered():
+    from electro import xmlio
+    cl = m.Cloud(0.5, 0.5, 3, 2, m.Style("REV"), bump=0.4)
+    back = xmlio.ent_from_xml(xmlio.ent_to_xml(cl))
+    assert isinstance(back, m.Cloud) and back.bump == 0.4 and (back.w, back.h) == (3, 2) and back.style.layer == "REV"
+    assert m.ENTITY_TYPES["cloud"] is m.Cloud
