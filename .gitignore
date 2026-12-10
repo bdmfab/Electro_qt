@@ -2,3 +2,5 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+/electro_qt/build/
+/electro_qt/build_venv/
