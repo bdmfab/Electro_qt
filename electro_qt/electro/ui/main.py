@@ -411,7 +411,10 @@ class MainWindow(QMainWindow):
             return
         a = self.tool_actions.get(name)
         if a is not None and not a.isChecked():
-            a.blockSignals(True); a.setChecked(True); a.blockSignals(False)
+            # Not blockSignals: the action group un-ticks the previous tool through the action's own signals, so
+            # blocking them left the old tool and Select both highlighted. The toggled handler already ignores
+            # a tool that is current, so there is no loop.
+            a.setChecked(True)
 
     def _layers_changed(self, origin):
         for sc in self._scenes():
