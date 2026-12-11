@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<block name="2P Breaker_Vert" description="DESC" part_number="xxxx" tag_prefix="CB" hyperlink="" manufacturer="" increment="1" connector="0" exclude_bom="0" fp_w="1.5" fp_h="2.5" fp_d="2.75" mount="rail" rail_cl="0.0" prefix_rule="" poles="2" label_pos="right" folder="Circuit Protection" terminal_text_editable="0" header="Horizontal" header_lines="description,part_label,tag">
+  <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
+  <blocklayer name="Dashed" color="7" kind="graphics" numbered="0" scheme="" linetype="dashed" lineweight="0.0" phase="" />
+  <entities>
+    <arc cx="0.12432531904901412" cy="-0.1750000000000007" r="0.34999999999999964" start="330.00000000000006" end="29.99999999999997" id="9fe05739-216a-45b5-a3b4-3b14f0ce2a9f" layer="0" />
+    <arc cx="-0.22567468095098553" cy="-0.1750000000000007" r="0.34999999999999964" start="330.00000000000006" end="29.99999999999997" id="dbeada60-4293-4563-bf04-4a844fb974c3" layer="0" />
+    <line x1="0.474325319" y1="-0.175" x2="0.124325319" y2="-0.175" id="70bb8ba3-9edd-4586-bbeb-6623a0136b65" layer="Dashed" />
+    <text x="0.5743253190490137" y="-0.05" height="0.1" rotation="0.0" id="0a6cccfb-d3ac-4d6e-82fe-1b2faa172a92" align="left" tstyle="Default" rich="0" layer="0">
+      <source>{header}</source>
+    </text>
+  </entities>
+  <slot terminal="1" x="0.0" y="0.0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="2" x="0.0" y="-0.35" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="3" x="0.35" y="0.0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="4" x="0.35" y="-0.35" num_dx="0.0" num_dy="0.0" />
+</block>

@@ -1,6 +1,8 @@
 """Graphics items that mirror model entities. One item per entity, data(0)=id."""
 from __future__ import annotations
 import math
+import sys
+import time
 from PySide6.QtCore import Qt, QPointF, QRectF
 from PySide6.QtGui import (QColor, QPen, QBrush, QPainterPath, QPainterPathStroker,
                            QTransform, QFont, QFontMetricsF)
@@ -443,6 +445,9 @@ class ArcItem(_Common, QGraphicsPathItem):
         painter.drawPath(self.path())
 
 
+_TEXT_CACHE = {}                  # (font, text, rich, align, spacing) -> (path, width, coloured parts)
+
+
 class TextItem(_Common, QGraphicsPathItem):
     """Text height = cap height in model units; baseline of the first line at (x, y).
     Drawn as a filled path so every line of a multi-line block can be justified:
@@ -451,20 +456,29 @@ class TextItem(_Common, QGraphicsPathItem):
 
     def __init__(self, e: m.Text, layers, scene_ref):
         super().__init__()
-        font = QFont(e.font or "Sans Serif"); font.setPixelSize(100)
-        fm = QFontMetricsF(font)
         txt = "" if getattr(e, "hidden", False) else (e.resolved or e.source)
-        self._parts = None
-        if getattr(e, "rich", False):
-            path, width = self._rich_path(e, txt, font, fm)
+        rich = bool(getattr(e, "rich", False))
+        key = (e.font, txt, rich, e.align, getattr(e, "spacing", 1.0) if rich else 0)
+        hit = _TEXT_CACHE.get(key)
+        if hit is None:                         # shaping text is the slowest thing in a redraw: do each string once
+            font = QFont(e.font or "Sans Serif"); font.setPixelSize(100)
+            fm = QFontMetricsF(font)
+            self._parts = None
+            if rich:
+                path, width = self._rich_path(e, txt, font, fm)
+            else:
+                lines = txt.split("\n")
+                width = max((fm.horizontalAdvance(s) for s in lines), default=0.0)
+                path = QPainterPath()
+                for i, s in enumerate(lines):
+                    lw = fm.horizontalAdvance(s)
+                    x = {"center": (width - lw) / 2, "right": width - lw}.get(e.align, 0.0)
+                    path.addText(x, i * fm.lineSpacing(), font, s)
+            if len(_TEXT_CACHE) > 3000:
+                _TEXT_CACHE.clear()
+            _TEXT_CACHE[key] = (path, width, self._parts)
         else:
-            lines = txt.split("\n")
-            width = max((fm.horizontalAdvance(s) for s in lines), default=0.0)
-            path = QPainterPath()
-            for i, s in enumerate(lines):
-                lw = fm.horizontalAdvance(s)
-                x = {"center": (width - lw) / 2, "right": width - lw}.get(e.align, 0.0)
-                path.addText(x, i * fm.lineSpacing(), font, s)
+            path, width, self._parts = hit
         self.setPath(path)
         dx = {"center": width / 2, "right": width}.get(e.align, 0.0)
         k = (e.height / 0.72) / 100.0
@@ -620,6 +634,68 @@ class GroupItem(QGraphicsItemGroup):
         pass                               # children paint themselves; no dashed box
 
 
+def _arc_polyline(path, cx, cy, r, start, end):
+    span = (end - start) % 360 or 360
+    n = max(8, int(span / 5))
+    for i in range(n + 1):
+        a = math.radians(start + span * i / n)
+        pt = QPointF(cx + r * math.cos(a), cy + r * math.sin(a))
+        path.moveTo(pt) if i == 0 else path.lineTo(pt)
+
+
+def _slow(what, t0, limit=0.03):
+    """ELECTRO_PROFILE=1: report a slow step and who asked for it."""
+    from .. import prof
+    dt = time.perf_counter() - t0
+    if prof.ON and dt > limit:
+        import sys
+        import traceback
+        print(f"[profile] {what}: {dt * 1000:.0f} ms, called from:\n" +
+              "".join(traceback.format_stack(limit=7)[:-1]), file=sys.stderr, flush=True)
+
+
+class BatchItem(QGraphicsPathItem):
+    """Many lines / arcs / open circles of ONE style drawn as a single path. A placed block is thousands of
+    these (a PLC from a DXF), and one graphics item each made every redraw of the sheets take seconds. It is a
+    child of its block item: not selectable, restyled with it, hit-tested by a stroke of the whole path."""
+
+    def __init__(self, ents, layers):
+        path = QPainterPath()
+        for e in ents:
+            if isinstance(e, m.Line):
+                path.moveTo(e.x1, e.y1); path.lineTo(e.x2, e.y2)
+            elif isinstance(e, m.Arc):
+                _arc_polyline(path, e.cx, e.cy, e.r, e.start, e.end)
+            else:                                           # open circle
+                path.addEllipse(QPointF(e.cx, e.cy), e.r, e.r)
+        super().__init__(path)
+        self._rep, self._layers, self._shape, self._bounds = ents[0], layers, None, None
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, False)
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, False)
+        self._restyle(False)
+
+    def _restyle(self, selected):
+        self.setPen(make_pen(self._rep, self._layers, selected))
+
+    def shape(self):                                        # (the stroke is only built when something is hit-tested)
+        if self._shape is None:
+            t = time.perf_counter()
+            s = QPainterPathStroker(); s.setWidth(HIT_WIDTH)
+            self._shape = s.createStroke(self.path())
+            _slow("BatchItem.shape (stroke)", t)
+        return self._shape
+
+    def boundingRect(self):
+        if self._bounds is None:
+            h = HIT_WIDTH
+            self._bounds = self.path().boundingRect().adjusted(-h, -h, h, h)
+        return self._bounds
+
+    def paint(self, painter, option, widget=None):
+        painter.setPen(self.pen()); painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(self.path())
+
+
 class SlotItem(GroupItem):
     """A wire# slot mark drawn while making a block: a small ring and the terminal name."""
 
@@ -639,6 +715,8 @@ class BlockRefItem(GroupItem):
 
     def __init__(self, e: m.BlockRef, layers, scene_ref):
         from .. import blocks as bk
+        from .. import prof
+        t0 = time.perf_counter()
         sc = scene_ref()
         proj = sc.project if sc is not None else None
         blk = proj.blocks.get(e.block) if proj is not None else None
@@ -653,13 +731,36 @@ class BlockRefItem(GroupItem):
                 name = bk.slot_name(e, i, slot)
                 if name:
                     kids.append(m.Text(x, y - 0.1, name, name, 0.06, 0.0, m.Style("0", color=8), align="center"))
-        tmp = m.Group(kids)
+        t1 = time.perf_counter()
+        batches, others = {}, []                  # strokes of one style become one item each (see BatchItem)
+        for k in kids:
+            if isinstance(k, (m.Line, m.Arc)) or (isinstance(k, m.Circle) and not k.filled):
+                st = k.style
+                batches.setdefault((st.layer, st.color, st.width, st.linetype), []).append(k)
+            else:
+                others.append(k)
+        tmp = m.Group(others)
         tmp.id = e.id
+        t2 = time.perf_counter()
         super().__init__(tmp, layers, scene_ref)
+        t3 = time.perf_counter()
+        for ents in batches.values():
+            self.addToGroup(BatchItem(ents, layers))
+        if prof.ON and time.perf_counter() - t0 > 0.05:
+            print(f"[profile] BlockRefItem {e.block}: resolve {1000 * (t1 - t0):.0f} ms, "
+                  f"others+text ({len(others)} items) {1000 * (t3 - t2):.0f} ms, "
+                  f"batches ({len(batches)}) {1000 * (time.perf_counter() - t3):.0f} ms", file=sys.stderr, flush=True)
 
     SOLID_MAX = 1.5                           # inches: bigger blocks are picked by their lines, not their inside
 
     def shape(self):
+        t = time.perf_counter()
+        try:
+            return self._shape()
+        finally:
+            _slow("BlockRefItem.shape", t)
+
+    def _shape(self):
         r = self.childrenBoundingRect()
         if max(r.width(), r.height()) > self.SOLID_MAX:
             return super().shape()            # a PLC across the page must not hide what lies under it

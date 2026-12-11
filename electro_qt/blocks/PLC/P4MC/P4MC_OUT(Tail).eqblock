@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<block name="P4MC_OUT(Tail)" description="P$MC - Outputs (cont)" part_number="" tag_prefix="" hyperlink="" manufacturer="" increment="0" connector="0" prefix_rule="" poles="1" label_pos="above" folder="PLC/P4MC" terminal_text_editable="0">
+<block name="P4MC_OUT(Tail)" description="P$MC - Outputs (cont)" part_number="" tag_prefix="" hyperlink="" manufacturer="" increment="0" connector="0" exclude_bom="1" fp_w="0.0" fp_h="0.0" fp_d="0.0" mount="" rail_cl="0.0" prefix_rule="" poles="1" label_pos="above" folder="PLC/P4MC" terminal_text_editable="0">
   <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
   <entities>
     <line x1="1.200537364" y1="-0.0875" x2="0.850537364" y2="-0.0875" id="364b25d8-0384-4462-abe7-d0a8d3e229ba" layer="0" color="8" />
@@ -112,7 +112,7 @@
     <line x1="1.225" y1="-1.05" x2="1.4" y2="-1.05" id="f6b5affe-84e4-4001-b212-0e115d2c2f61" layer="0" />
     <line x1="1.225" y1="-1.4" x2="1.4" y2="-1.4" id="4b279bd0-9df1-41af-88b3-fb7eb4e5a784" layer="0" />
     <line x1="1.225" y1="-1.75" x2="1.4" y2="-1.75" id="eba1525b-8de9-4b14-982b-4c5b1c45e3ba" layer="0" />
-    <text x="0.8312499999999999" y="0.485348286" height="0.1" rotation="0.0" id="4aefd789-b89d-4188-b7d5-759cec9769f4" align="center" tstyle="Default" rich="0" layer="0">
+    <text x="0.8312499999999999" y="0.485348286" height="0.1" rotation="0.0" id="5ecb9b9f-876f-4cb7-bea6-0e10c2aae059" align="center" tstyle="Default" rich="0" layer="0">
       <source>{description}</source>
     </text>
   </entities>

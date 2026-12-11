@@ -662,9 +662,26 @@ def align_moves(items, mode):
 
 
 # ------------------------------------------------------------ copy / rotate / mirror
+_FAST_CLONE = None
+
+
 def clone_entity(e):
     """Deep copy with fresh ids (groups too). Copied wires start unnumbered (auto)
-    so a pasted wire never carries a duplicate override."""
+    so a pasted wire never carries a duplicate override.
+    Plain lines / arcs / circles (thousands in a PLC block) take a shallow copy: deepcopy was most of the time
+    to place or redraw a big block."""
+    global _FAST_CLONE
+    if _FAST_CLONE is None:
+        _FAST_CLONE = (m.Line, m.Arc, m.Circle)
+    if type(e) in _FAST_CLONE:
+        c = copy.copy(e)
+        c.style = copy.copy(e.style)
+        c.id = m.new_id()
+        if isinstance(c, m.Line):
+            c.mark = ""
+            if c.number is not None:
+                c.number = m.WireNumber("auto", "")
+        return c
     c = copy.deepcopy(e)
     for x in walk([c]):
         x.id = m.new_id()

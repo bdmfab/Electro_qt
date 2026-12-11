@@ -1,0 +1,120 @@
+<?xml version='1.0' encoding='utf-8'?>
+<block name="P4MC_IN-B" description="P4MC_IN (CONT)" part_number="" tag_prefix="" hyperlink="" manufacturer="" increment="0" connector="0" exclude_bom="1" fp_w="0.0" fp_h="0.0" fp_d="0.0" mount="" rail_cl="0.0" prefix_rule="" poles="1" label_pos="above" folder="PLC/P4MC" terminal_text_editable="0" header="Devices" header_lines="description">
+  <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
+  <entities>
+    <line x1="0.0" y1="0.0" x2="0.0875" y2="0.0" id="f1db0a6a-7d0e-4733-9da4-41c753293b68" layer="0" />
+    <line x1="0.0" y1="-0.35" x2="0.0875" y2="-0.35" id="ae6afae0-ae54-48f3-abf6-d0908fe47464" layer="0" />
+    <line x1="0.0" y1="-0.7" x2="0.0875" y2="-0.7" id="4fd1e0d0-76b8-41b0-ae27-c05893a567e2" layer="0" />
+    <line x1="0.0" y1="-1.05" x2="0.0875" y2="-1.05" id="a2a2aa04-7484-43c2-a163-5e79c388fc39" layer="0" />
+    <line x1="0.0" y1="-1.4" x2="0.0875" y2="-1.4" id="852958a6-8f3a-45a4-b5dc-5bb9909af228" layer="0" />
+    <line x1="0.0" y1="-1.75" x2="0.0875" y2="-1.75" id="c37a9cc7-2a7e-44ae-a7a7-c14fd5c5d060" layer="0" />
+    <line x1="0.0" y1="-2.1" x2="0.0875" y2="-2.1" id="47bd8c77-29e3-4170-abe5-ecf55221b0ae" layer="0" />
+    <line x1="0.175" y1="-0.0875" x2="0.525" y2="-0.0875" id="6b2b248f-c97a-4904-865d-8c270939bbd3" layer="0" color="8" />
+    <line x1="0.525" y1="-0.0875" x2="0.525" y2="0.0875" id="5af7a3eb-bffb-47da-bc7d-a88c245c8f32" layer="0" color="8" />
+    <line x1="0.525" y1="0.0875" x2="0.175" y2="0.0875" id="7e3d913c-8836-42a7-b4f5-854e75b2d1b1" layer="0" color="8" />
+    <line x1="0.175" y1="0.0875" x2="0.175" y2="-0.0875" id="fb19b345-a726-4bec-80a9-222e044bd9cb" layer="0" color="8" />
+    <line x1="0.35" y1="0.0875" x2="0.35" y2="-0.0875" id="ee45c9d6-2f2f-4f90-9217-8e9fbc314316" layer="0" color="8" />
+    <circle cx="0.4375000000000018" cy="-1.7763568394002505e-15" r="0.051695936277052455" id="e62e7b39-cdcf-400d-aba8-0f89de7f4317" filled="0" layer="0" color="8" />
+    <line x1="0.400945453" y1="-0.036554547" x2="0.474054547" y2="0.036554547" id="2bc9c685-ece9-4caf-800d-7f391c6bd44f" layer="0" color="8" />
+    <line x1="0.202125298" y1="-0.061547928" x2="0.323191718" y2="-0.061547928" id="3eb96236-0e09-4d80-95e6-935a19ac0f8f" layer="0" color="8" />
+    <line x1="0.323191718" y1="-0.061547928" x2="0.323191718" y2="0.057860047" id="52b38645-9865-4653-95d1-e8e8ebe7cd5a" layer="0" color="8" />
+    <line x1="0.323191718" y1="0.057860047" x2="0.202125298" y2="0.057860047" id="5b1e24c7-e441-49d8-b6fa-fcecc413f795" layer="0" color="8" />
+    <line x1="0.202125298" y1="0.057860047" x2="0.202125298" y2="-0.061547928" id="d6eb8c31-6a18-4429-a87f-89118d185d0e" layer="0" color="8" />
+    <line x1="0.175" y1="-0.4375" x2="0.525" y2="-0.4375" id="ba33d9b2-53a3-4f6a-bd38-1ab2cdf1aedc" layer="0" color="8" />
+    <line x1="0.525" y1="-0.4375" x2="0.525" y2="-0.2625" id="d8bc94cc-204e-47ee-a517-eaa6571bb565" layer="0" color="8" />
+    <line x1="0.525" y1="-0.2625" x2="0.175" y2="-0.2625" id="956d33ce-2389-4c5b-a3f9-f9027f685b14" layer="0" color="8" />
+    <line x1="0.175" y1="-0.2625" x2="0.175" y2="-0.4375" id="a43a6ed4-c792-4973-a45c-2a79858a7334" layer="0" color="8" />
+    <line x1="0.35" y1="-0.2625" x2="0.35" y2="-0.4375" id="458c83b3-2fe5-4f86-ac59-a207bdc5d1ac" layer="0" color="8" />
+    <circle cx="0.4375000000000018" cy="-0.3500000000000032" r="0.051695936277052455" id="7666b0ec-7755-43a1-9c14-70efacb7fad6" filled="0" layer="0" color="8" />
+    <line x1="0.400945453" y1="-0.386554547" x2="0.474054547" y2="-0.313445453" id="cee9c835-b2ce-4f5c-9f9f-bc9f7a3b8ac4" layer="0" color="8" />
+    <line x1="0.202125298" y1="-0.411547928" x2="0.323191718" y2="-0.411547928" id="ace484be-c458-453b-a5b4-ff556b153845" layer="0" color="8" />
+    <line x1="0.323191718" y1="-0.411547928" x2="0.323191718" y2="-0.292139953" id="d9a09e32-bd3d-46e8-b678-37834551c588" layer="0" color="8" />
+    <line x1="0.323191718" y1="-0.292139953" x2="0.202125298" y2="-0.292139953" id="9341c38f-9f7b-4729-9a0f-c3e7e10b910e" layer="0" color="8" />
+    <line x1="0.202125298" y1="-0.292139953" x2="0.202125298" y2="-0.411547928" id="d4ea1fec-5af2-4791-8845-289b92983e38" layer="0" color="8" />
+    <line x1="0.175" y1="-0.7875" x2="0.525" y2="-0.7875" id="c21168c7-3f44-41e6-8bdf-a83975bcf5bb" layer="0" color="8" />
+    <line x1="0.525" y1="-0.7875" x2="0.525" y2="-0.6125" id="1402f4b6-686e-49d9-bdd9-d2fd61e4c286" layer="0" color="8" />
+    <line x1="0.525" y1="-0.6125" x2="0.175" y2="-0.6125" id="1c860f8a-02d5-426f-bc95-ed76fe1ddb41" layer="0" color="8" />
+    <line x1="0.175" y1="-0.6125" x2="0.175" y2="-0.7875" id="3fde9415-d71c-4730-9932-169a13e8f812" layer="0" color="8" />
+    <line x1="0.35" y1="-0.6125" x2="0.35" y2="-0.7875" id="f847f5ac-b18b-4d0b-8fb7-65179b70d3f7" layer="0" color="8" />
+    <circle cx="0.4375000000000018" cy="-0.7000000000000011" r="0.051695936277052455" id="be8987d5-21b8-42b8-aca4-28d6a5c62a5d" filled="0" layer="0" color="8" />
+    <line x1="0.400945453" y1="-0.736554547" x2="0.474054547" y2="-0.663445453" id="75058c5b-eb31-40b8-9000-c235907e7cb8" layer="0" color="8" />
+    <line x1="0.202125298" y1="-0.761547928" x2="0.323191718" y2="-0.761547928" id="46b39418-e45e-4a15-ac6d-3b113c2e31f3" layer="0" color="8" />
+    <line x1="0.323191718" y1="-0.761547928" x2="0.323191718" y2="-0.642139953" id="784f0d44-19be-410b-9a6f-a60c82cc5780" layer="0" color="8" />
+    <line x1="0.323191718" y1="-0.642139953" x2="0.202125298" y2="-0.642139953" id="aaf56ef7-3179-4039-bd13-cbb17a5c8341" layer="0" color="8" />
+    <line x1="0.202125298" y1="-0.642139953" x2="0.202125298" y2="-0.761547928" id="a992c57d-3afd-4e21-903c-04dfcd786f5d" layer="0" color="8" />
+    <line x1="0.175" y1="-1.1375" x2="0.525" y2="-1.1375" id="6cf7b4bd-9a3e-4bd2-a1d4-a7c844d3fb01" layer="0" color="8" />
+    <line x1="0.525" y1="-1.1375" x2="0.525" y2="-0.9625" id="c3a8ef8b-f074-41b0-a4f1-d81f1bcf5e1c" layer="0" color="8" />
+    <line x1="0.525" y1="-0.9625" x2="0.175" y2="-0.9625" id="197ce973-f3ff-4a3f-bb8a-4ec4d16c4c9d" layer="0" color="8" />
+    <line x1="0.175" y1="-0.9625" x2="0.175" y2="-1.1375" id="757b3566-8066-464a-b89b-91fa37d497b6" layer="0" color="8" />
+    <line x1="0.35" y1="-0.9625" x2="0.35" y2="-1.1375" id="884d38ec-3025-4309-9edc-1763b5a04943" layer="0" color="8" />
+    <circle cx="0.4375000000000018" cy="-1.0500000000000025" r="0.051695936277052455" id="72cc765f-edf9-4257-9e4f-dbaf357101fd" filled="0" layer="0" color="8" />
+    <line x1="0.400945453" y1="-1.086554547" x2="0.474054547" y2="-1.013445453" id="57032187-88bf-4173-9b63-3d7c0bc8bb96" layer="0" color="8" />
+    <line x1="0.202125298" y1="-1.111547928" x2="0.323191718" y2="-1.111547928" id="43ab2eb4-f2a4-4324-a5a7-a26c614cc0f5" layer="0" color="8" />
+    <line x1="0.323191718" y1="-1.111547928" x2="0.323191718" y2="-0.992139953" id="2f60c0c9-a1fc-460a-b924-3ab3cfa6b1a6" layer="0" color="8" />
+    <line x1="0.323191718" y1="-0.992139953" x2="0.202125298" y2="-0.992139953" id="7d200b0a-882e-41a9-bd7f-73700642c2bc" layer="0" color="8" />
+    <line x1="0.202125298" y1="-0.992139953" x2="0.202125298" y2="-1.111547928" id="caf9dc64-8daa-42db-95fd-d144e4eadf6c" layer="0" color="8" />
+    <line x1="0.175" y1="-1.4875" x2="0.525" y2="-1.4875" id="1e1a7905-6791-41cd-a9be-8e06525eee8d" layer="0" color="8" />
+    <line x1="0.525" y1="-1.4875" x2="0.525" y2="-1.3125" id="be387149-df88-4a8c-ab91-a64596c8d362" layer="0" color="8" />
+    <line x1="0.525" y1="-1.3125" x2="0.175" y2="-1.3125" id="ac481aaf-4d3a-4d19-b8c7-934cbe5e0ce7" layer="0" color="8" />
+    <line x1="0.175" y1="-1.3125" x2="0.175" y2="-1.4875" id="6ae52a02-0c76-4b81-ac0d-2c642ef62a0e" layer="0" color="8" />
+    <line x1="0.35" y1="-1.3125" x2="0.35" y2="-1.4875" id="dc1def2b-4c0f-427e-890f-90e5b97ef4e7" layer="0" color="8" />
+    <circle cx="0.4375000000000018" cy="-1.4000000000000004" r="0.051695936277052455" id="627c95c9-faa9-40c6-b72c-a232eeff4533" filled="0" layer="0" color="8" />
+    <line x1="0.400945453" y1="-1.436554547" x2="0.474054547" y2="-1.363445453" id="ce8e938d-9794-4025-afe7-7c607a6191ce" layer="0" color="8" />
+    <line x1="0.202125298" y1="-1.461547928" x2="0.323191718" y2="-1.461547928" id="709c9d19-c47c-4613-9d05-bf3b81a8bfd8" layer="0" color="8" />
+    <line x1="0.323191718" y1="-1.461547928" x2="0.323191718" y2="-1.342139953" id="fe1a4af4-598f-4ce4-91de-d5719dd7572a" layer="0" color="8" />
+    <line x1="0.323191718" y1="-1.342139953" x2="0.202125298" y2="-1.342139953" id="9d6de303-a4e5-4506-b190-a969fe9fbd3b" layer="0" color="8" />
+    <line x1="0.202125298" y1="-1.342139953" x2="0.202125298" y2="-1.461547928" id="46a97dc2-6de1-4938-9f1f-4f35c7098d88" layer="0" color="8" />
+    <text x="0.5461622358459817" y="-1.1030702113232191" resolved="&lt;size=0.833&gt;SS&lt;/size&gt;" height="0.12" rotation="0.0" id="90b7ba95-f2b2-43e5-a533-98f2f564e493" align="left" tstyle="Default" rich="1" layer="0">
+      <source>&lt;size=0.833&gt;SS&lt;/size&gt;</source>
+    </text>
+    <line x1="0.175" y1="-1.8375" x2="0.525" y2="-1.8375" id="9c986fbb-d90c-4baf-a200-e2d1ac63d89c" layer="0" color="8" />
+    <line x1="0.525" y1="-1.8375" x2="0.525" y2="-1.6625" id="0f77827f-4572-4ee3-9de7-37f4926af055" layer="0" color="8" />
+    <line x1="0.525" y1="-1.6625" x2="0.175" y2="-1.6625" id="8a68980b-af5c-4824-803f-ac68aee39f0f" layer="0" color="8" />
+    <line x1="0.175" y1="-1.6625" x2="0.175" y2="-1.8375" id="273b3e19-0a8c-4910-a2c1-138ee8089f13" layer="0" color="8" />
+    <line x1="0.35" y1="-1.6625" x2="0.35" y2="-1.8375" id="379acda3-877b-4d9b-b99a-cd63c8006a08" layer="0" color="8" />
+    <circle cx="0.4375000000000018" cy="-1.7500000000000018" r="0.051695936277052455" id="f0985d14-5fc2-4ae3-b954-376f67da097d" filled="0" layer="0" color="8" />
+    <line x1="0.400945453" y1="-1.786554547" x2="0.474054547" y2="-1.713445453" id="5539239f-70e6-42b1-8082-7657668d0339" layer="0" color="8" />
+    <line x1="0.202125298" y1="-1.811547928" x2="0.323191718" y2="-1.811547928" id="39148ecf-cac8-400a-940f-86698ebc0ab6" layer="0" color="8" />
+    <line x1="0.323191718" y1="-1.811547928" x2="0.323191718" y2="-1.692139953" id="d10c7c4f-1b96-494c-9545-37ac834eef8d" layer="0" color="8" />
+    <line x1="0.323191718" y1="-1.692139953" x2="0.202125298" y2="-1.692139953" id="bae0798d-7bf6-4f06-b93f-eec7ed02469f" layer="0" color="8" />
+    <line x1="0.202125298" y1="-1.692139953" x2="0.202125298" y2="-1.811547928" id="56a9f4b2-810c-42b8-9bc3-50350570b278" layer="0" color="8" />
+    <text x="0.5461622358459817" y="-1.4530702113232188" resolved="&lt;size=0.833&gt;SS&lt;/size&gt;" height="0.12" rotation="0.0" id="19172e57-8def-4924-becd-b8b6a72a5ece" align="left" tstyle="Default" rich="1" layer="0">
+      <source>&lt;size=0.833&gt;SS&lt;/size&gt;</source>
+    </text>
+    <line x1="0.175" y1="-2.1875" x2="0.525" y2="-2.1875" id="e94208ef-543a-43e0-8af0-710dfd14b9cf" layer="0" color="8" />
+    <line x1="0.525" y1="-2.1875" x2="0.525" y2="-2.0125" id="c66e058d-2390-46c0-b850-0f169ee783fc" layer="0" color="8" />
+    <line x1="0.525" y1="-2.0125" x2="0.175" y2="-2.0125" id="4a171ee7-3ad5-48c9-99c1-b712638890bf" layer="0" color="8" />
+    <line x1="0.175" y1="-2.0125" x2="0.175" y2="-2.1875" id="ca8ff2c1-5d95-4a64-8d42-9a82da6b0772" layer="0" color="8" />
+    <line x1="0.35" y1="-2.0125" x2="0.35" y2="-2.1875" id="c8fcdf30-d90d-424e-b4b4-afda13bfe867" layer="0" color="8" />
+    <circle cx="0.4375000000000018" cy="-2.1000000000000014" r="0.051695936277052455" id="19af713d-f7e8-4c27-a3f3-7b1059825648" filled="0" layer="0" color="8" />
+    <line x1="0.400945453" y1="-2.136554547" x2="0.474054547" y2="-2.063445453" id="04ce7a38-22b7-41c2-98fd-5f31405d8e1f" layer="0" color="8" />
+    <line x1="0.202125298" y1="-2.161547928" x2="0.323191718" y2="-2.161547928" id="cf06d7ca-44da-4dfc-9d62-1f084c4d1d1a" layer="0" color="8" />
+    <line x1="0.323191718" y1="-2.161547928" x2="0.323191718" y2="-2.042139953" id="67921dc1-d158-458e-a5db-69a5cf1fe8f0" layer="0" color="8" />
+    <line x1="0.323191718" y1="-2.042139953" x2="0.202125298" y2="-2.042139953" id="42787e1e-5906-49e1-8161-a2e4ace654c2" layer="0" color="8" />
+    <line x1="0.202125298" y1="-2.042139953" x2="0.202125298" y2="-2.161547928" id="0b91b445-6960-4137-ab0f-1d9b112f83ce" layer="0" color="8" />
+    <text x="0.5461622358459817" y="-1.8030702113232184" resolved="&lt;size=0.833&gt;SS&lt;/size&gt;" height="0.12" rotation="0.0" id="5e2d4634-72a6-4791-b25d-8a07bc1d948f" align="left" tstyle="Default" rich="1" layer="0">
+      <source>&lt;size=0.833&gt;SS&lt;/size&gt;</source>
+    </text>
+    <text x="0.5461622358459817" y="-2.153070211323219" resolved="&lt;size=0.833&gt;SS&lt;/size&gt;" height="0.12" rotation="0.0" id="eb81677e-57ea-4997-a1ed-cf6f53a7df14" align="left" tstyle="Default" rich="1" layer="0">
+      <source>&lt;size=0.833&gt;SS&lt;/size&gt;</source>
+    </text>
+    <line x1="1.05" y1="-2.275" x2="1.05" y2="0.35" id="4da87f9e-9aa3-4df6-a371-97643fa51377" layer="0" />
+    <line x1="0.0875" y1="0.35" x2="0.0875" y2="-2.275" id="91238e65-bf8d-485a-b3bc-0aea8a352e4f" layer="0" />
+    <text x="0.5461622358459817" y="-0.05307021132321843" resolved="&lt;size=0.833&gt;IN13&lt;/size&gt;" height="0.12" rotation="0.0" id="cb3cc3e6-8f8c-45b4-87d3-ba8de80289ff" align="left" tstyle="Default" rich="1" layer="0">
+      <source>&lt;size=0.833&gt;IN13&lt;/size&gt;</source>
+    </text>
+    <text x="0.5461622358459817" y="-0.4030702113232181" resolved="&lt;size=0.833&gt;IN14&lt;/size&gt;" height="0.12" rotation="0.0" id="c07551ea-8cc0-4b68-977c-401b3d1b785b" align="left" tstyle="Default" rich="1" layer="0">
+      <source>&lt;size=0.833&gt;IN14&lt;/size&gt;</source>
+    </text>
+    <text x="0.5461622358459817" y="-0.7530702113232177" resolved="&lt;size=0.833&gt;COM&lt;/size&gt;" height="0.12" rotation="0.0" id="81d435de-14cf-4b56-84dd-84632720d1c5" align="left" tstyle="Default" rich="1" layer="0">
+      <source>&lt;size=0.833&gt;COM&lt;/size&gt;</source>
+    </text>
+    <line x1="0.0875" y1="0.35" x2="0.222212459" y2="0.385348286" id="b790b57c-1ff3-41c5-927a-bb2c5ec1b68f" layer="0" />
+    <line x1="0.222212459" y1="0.385348286" x2="0.77981739" y2="0.225072721" id="6104204b-0ac0-4fed-a880-420ef734004c" layer="0" />
+    <line x1="0.77981739" y1="0.225072721" x2="1.05" y2="0.35" id="c1757613-8fe8-4a80-b5b7-f0cebdb6986f" layer="0" />
+    <line x1="1.05" y1="-2.275" x2="0.0875" y2="-2.275" id="9ec878b6-b67e-41e8-a6ad-9830d855b93a" layer="0" />
+    <text x="0.525" y="0.485348286" height="0.1" rotation="0.0" id="8c752ecf-2bf3-469c-bee7-a6854bbca9ff" align="center" tstyle="Default" rich="0" layer="0">
+      <source>{header}</source>
+    </text>
+  </entities>
+</block>

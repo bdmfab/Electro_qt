@@ -2,6 +2,7 @@
 from __future__ import annotations
 import copy
 import math
+import sys
 import time
 import weakref
 from PySide6.QtCore import Qt, Signal, QPointF, QRectF, QLineF
@@ -16,6 +17,8 @@ from ..geometry import (dist_point_segment, walk, bounds, align_moves, snapshot,
                         segment_state, shift_segment)
 from .. import blocks as bk
 from .. import numbering as nb
+from ..prof import timed
+from .. import prof
 from .. import junctions as jn
 from ..snap import snap_to_grid
 from .. import fields
@@ -152,6 +155,7 @@ class EditorScene(QGraphicsScene):
         for c in it.childItems():
             EditorScene._strip_ids(c)
 
+    @timed("scene.rebuild")
     def rebuild(self):
         fields.refresh_project(self.project)         # {job}, {page}, ... in text
         self.clear(); self._items.clear()
@@ -176,6 +180,7 @@ class EditorScene(QGraphicsScene):
         self._label_items = []
         self.refresh_wire_labels()
 
+    @timed("scene.refresh_wire_labels")
     def refresh_wire_labels(self):
         """One number label per numbered wire (drawn, not stored; follows the geometry)."""
         for it in getattr(self, "_label_items", []):
@@ -302,12 +307,19 @@ class EditorScene(QGraphicsScene):
             self._logo_item = LogoItem(pm, box)
             self.addItem(self._logo_item)
 
+    @timed("scene._add_item")
     def _add_item(self, e, selected=False):
         self._grips_cache = None
+        t0 = time.perf_counter()
         it = build_item(e, self.layers, self._ref)
         if it is None:
             return
+        t1 = time.perf_counter()
         self.addItem(it)
+        if prof.ON and time.perf_counter() - t0 > 0.05:
+            print(f"[profile]   _add_item {type(e).__name__} {getattr(e, 'block', '')}: build "
+                  f"{1000 * (t1 - t0):.0f} ms, scene.addItem {1000 * (time.perf_counter() - t1):.0f} ms",
+                  file=sys.stderr, flush=True)
         self._items[e.id] = it
         if selected:
             it.setSelected(True)
@@ -321,6 +333,7 @@ class EditorScene(QGraphicsScene):
         if it is not None:
             self.removeItem(it)
 
+    @timed("scene.refresh_xrefs")
     def refresh_xrefs(self):
         """Re-draw the placed parts that show a cross-reference (it depends on other parts)."""
         withx = {n for n, b in self.project.blocks.items()
@@ -436,6 +449,7 @@ class EditorScene(QGraphicsScene):
     def new_style(self, color=None) -> m.Style:
         return m.Style(layer=self.current_layer, color=color)
 
+    @timed("scene.add_entities (whole add incl. undo handlers)")
     def add_entities(self, entities, label="Add"):
         for e in entities:
             self.tag_wire(e)

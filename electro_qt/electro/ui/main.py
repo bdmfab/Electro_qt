@@ -23,6 +23,7 @@ from .library import LibraryPanel
 from .blockdlg import CopyBlockDialog
 from .. import blocks as bk
 from .. import numbering as nb
+from ..prof import timed
 from .commands import EditCmd
 from .. import xmlio
 from .. import __version__
@@ -49,11 +50,13 @@ def default_project() -> m.Project:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, project=None, path=None):
+    def __init__(self, project=None, path=None, progress=None):
         super().__init__()
+        step = progress or (lambda *a, **k: None)
         self.path = path
         self.project = project or default_project()
         from ..libstore import LibraryStore
+        step("Reading the block library...")
         self.store = LibraryStore(self._library_root())
         self.bg_color = DEFAULT_BG
         self._extra_dirty = False                  # changes that are not on an undo stack
@@ -84,9 +87,17 @@ class MainWindow(QMainWindow):
         self.lib.export_lib.connect(self.on_export_library)
         self.coord = QLabel("")
         self.statusBar().addPermanentWidget(self.coord)
+        from PySide6.QtCore import QTimer
+        self._later_refresh = QTimer(self)               # cross-references and the panel parts list follow an edit
+        self._later_refresh.setSingleShot(True)          # a moment later, so drawing a chain of wires is not held up
+        self._later_refresh.setInterval(250)
+        self._later_refresh.timeout.connect(self._refresh_after_edit)
         self._build_ui()
-        for pg in sorted(self.project.sheets):
+        pages = sorted(self.project.sheets)
+        for n, pg in enumerate(pages):
+            step(f"Drawing sheet {pg:02d}  ({n + 1} of {len(pages)})...", n, len(pages))
             self._add_tab(self.project.sheets[pg])
+        step("Finishing...", len(pages), len(pages))
         for key in self._reference_keys():                      # reference PDFs stored in the project
             self._open_ref_tab(key, select=False)
         self.tabs.setTabsClosable(True)              # only block-editing tabs keep their close button
@@ -106,6 +117,11 @@ class MainWindow(QMainWindow):
     def scene_(self):
         v = self.tabs.currentWidget()
         return v.scene() if v is not None else None
+
+    @timed("main.refresh_after_edit")
+    def _refresh_after_edit(self):
+        self._refresh_xrefs()
+        self._refresh_parts()
 
     def _refresh_xrefs(self):
         for sc in self._sheet_scenes():
@@ -165,8 +181,7 @@ class MainWindow(QMainWindow):
         sc.block_made.connect(self._block_made)
         sc.edit_block_requested.connect(self.on_edit_block_geometry)
         sc.block_values_changed.connect(self._apply_block_values)
-        sc.undo.indexChanged.connect(lambda _i: self._refresh_xrefs())
-        sc.undo.indexChanged.connect(lambda _i: self._refresh_parts())
+        sc.undo.indexChanged.connect(lambda _i: self._later_refresh.start())   # xrefs / parts list: after the click
         sc.panel_placed.connect(self._refresh_parts)
         sc.apply_goto = self.apply_goto
         sc.scene_for_page = lambda pg: next((x for x in self._sheet_scenes() if x.sheet.page == pg), None)
@@ -633,8 +648,22 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "Library", f"Could not write the library file:\n{ex}")
             if name in self.project.blocks:              # this project's copy follows
                 self.project.blocks[name] = copy.deepcopy(blk)
-        self._refresh_all()
+        self._refresh_block_users(name)
         self._dirty_library()
+
+    def _refresh_block_users(self, name):
+        """Redraw only the sheets that place block `name` (a full rebuild of every sheet is slow on a big job)."""
+        from .. import fields
+        from ..geometry import walk
+        fields.refresh_project(self.project)
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            for sc in self._scenes():
+                if sc.sheet.panel or any(isinstance(e, m.BlockRef) and e.block == name
+                                         for e in walk(sc.sheet.entities)):
+                    sc.rebuild()
+        finally:
+            QApplication.restoreOverrideCursor()
 
     # ------------------------------------------------------------ edit a block's geometry
     def on_edit_block_geometry(self, name):
@@ -1392,9 +1421,35 @@ class MainWindow(QMainWindow):
             self._title()
 
     # ------------------------------------------------------------ sheets
-    def _refresh_all(self):
-        for sc in self._scenes():
-            sc.rebuild()
+    def _refresh_all(self, deferred=False):
+        """Redraw every sheet. deferred: the visible one now, the others one by one afterwards (the window stays
+        usable instead of freezing while all nine sheets of a big job are rebuilt)."""
+        if not deferred:
+            for sc in self._scenes():
+                sc.rebuild()
+            return
+        from PySide6.QtCore import QTimer
+        cur = self.scene_
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            if cur is not None:
+                cur.rebuild()
+        finally:
+            QApplication.restoreOverrideCursor()
+        rest = [sc for sc in self._scenes() if sc is not cur]
+        self._pending_rebuild = rest
+
+        def nxt():
+            if self._pending_rebuild is not rest or not rest:
+                self.statusBar().clearMessage(); return
+            sc = rest.pop(0)
+            try:
+                sc.rebuild()
+            except RuntimeError:                            # its tab was closed meanwhile
+                pass
+            self.statusBar().showMessage(f"Updating sheets... {len(rest)} left")
+            QTimer.singleShot(0, nxt)
+        QTimer.singleShot(0, nxt)
 
     def on_add_sheet(self):
         names = list(self.project.templates)
@@ -1767,7 +1822,7 @@ class MainWindow(QMainWindow):
             self.project.info.update(info)
             sc.sheet.title, sc.sheet.title_lines = name, lines
             self.tabs.setTabText(self.tabs.currentIndex(), self._tab_label(sc.sheet))
-            self._refresh_all()
+            self._refresh_all(deferred=True)
             self._extra_dirty = True
             self._title()
 
@@ -1790,13 +1845,19 @@ class MainWindow(QMainWindow):
             return
         path, _ = QFileDialog.getOpenFileName(self, "Open project", "", "Electro_qt project (*.eqt)")
         if path:
+            from .resultdlg import BusyDialog
+            busy = BusyDialog(self, "Opening project", os.path.basename(path))
+            busy.begin(f"Reading {os.path.basename(path)}...")
             try:
-                self._replace(load_project(path), path)
+                self._replace(load_project(path), path, busy.step)
             except Exception as ex:           # noqa: BLE001 - surface any load problem
+                busy.close()
                 QMessageBox.critical(self, "Open failed", str(ex))
+            else:
+                busy.close()
 
-    def _replace(self, project, path):
-        new = MainWindow(project, path)
+    def _replace(self, project, path, progress=None):
+        new = MainWindow(project, path, progress)
         new.showMaximized()
         MainWindow._keep = getattr(MainWindow, "_keep", []) + [new]
         self._extra_dirty = False
@@ -1839,6 +1900,9 @@ def main(argv=None):
         except Exception:   # noqa: BLE001
             pass
     app.setWindowIcon(QIcon(ICON))
+    from .. import prof
+    if prof.ON:
+        print(f"[profile] Electro_qt {__version__} (profiling on)", file=sys.stderr, flush=True)
     win = MainWindow()
     win.showMaximized()
     return app.exec()

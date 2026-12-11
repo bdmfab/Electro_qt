@@ -78,3 +78,31 @@ class ExportProgressDialog(QDialog):
         self.box.item(i).setText(f"  OK  {self.names[i]}")
         self.bar.setValue(i + 1)
         QApplication.processEvents()
+
+
+class BusyDialog(QDialog):
+    """A small "something is happening" window with a moving bar, for work that blocks the screen (opening a job)."""
+    def __init__(self, parent, title, text=""):
+        super().__init__(parent)
+        from PySide6.QtWidgets import QProgressBar
+        self.setWindowTitle(title)
+        self.setWindowModality(Qt.WindowModality.ApplicationModal)
+        self.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, False)
+        self.resize(420, 110)
+        lay = QVBoxLayout(self)
+        self.head = QLabel(text)
+        self.head.setWordWrap(True)
+        lay.addWidget(self.head)
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 0)                    # busy bar until a total is known
+        lay.addWidget(self.bar)
+
+    def step(self, text, done=None, total=None):
+        from PySide6.QtWidgets import QApplication
+        self.head.setText(text)
+        if total:
+            self.bar.setRange(0, total); self.bar.setValue(done or 0)
+        QApplication.processEvents()
+
+    def begin(self, text):
+        self.show(); self.step(text)

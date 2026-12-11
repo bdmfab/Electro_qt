@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<block name="Solenoid" description="" part_number="xxxx" tag_prefix="SOL" hyperlink="" manufacturer="" increment="0" connector="0" exclude_bom="0" fp_w="0.0" fp_h="0.0" fp_d="0.0" mount="" rail_cl="0.0" prefix_rule="" poles="1" label_pos="above" folder="Coils" terminal_text_editable="0" header="Standard" header_lines="part_label,tag">
+  <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
+  <entities>
+    <line x1="0.0" y1="0.0" x2="0.087567718" y2="-0.104302865" id="e7d86b9b-6482-428b-88c7-2d1f7ab2c549" layer="0" />
+    <line x1="0.087567718" y1="-0.104302865" x2="0.242493694" y2="0.168274926" id="0dcb0b49-7d80-45e6-82d1-f9310eb69926" layer="0" />
+    <line x1="0.242493694" y1="0.168274926" x2="0.35" y2="0.0" id="d39539a3-5258-4909-b244-b71a1430f874" layer="0" />
+    <text x="0.175" y="0.268274926" height="0.1" rotation="0.0" id="586644e5-4300-43e0-b12d-882ac5031405" align="center" tstyle="Default" rich="0" layer="0">
+      <source>{header}</source>
+    </text>
+  </entities>
+  <slot terminal="1" x="0.0" y="0.0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="2" x="0.35" y="0.0" num_dx="0.0" num_dy="0.0" />
+</block>

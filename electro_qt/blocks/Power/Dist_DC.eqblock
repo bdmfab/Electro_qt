@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<block name="Dist_DC" description="DESC" part_number="PSRS-24-120" tag_prefix="PS" hyperlink="" manufacturer="Rhino" increment="0" connector="0" exclude_bom="0" fp_w="1.57" fp_h="4.92" fp_d="4.81" mount="rail" rail_cl="0.0" prefix_rule="" poles="2" label_pos="above" folder="Power" terminal_text_editable="0" header="Standard" header_lines="description,part_label,tag">
+<block name="Dist_DC" description="DESC" part_number="PSRS-24-120" tag_prefix="PS" hyperlink="" manufacturer="Rhino" increment="0" connector="0" exclude_bom="0" fp_w="1.57" fp_h="4.92" fp_d="4.81" mount="rail" rail_cl="0.0" prefix_rule="" poles="2" label_pos="above" folder="Power" terminal_text_editable="0" header="Devices" header_lines="description,part_label,tag">
   <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
   <entities>
     <line x1="0.0875" y1="0.0875" x2="0.0875" y2="-0.7875" id="7b189572-c6c1-419a-bda5-11bff9ecdc6b" layer="0" color="8" />
@@ -23,7 +23,7 @@
     <line x1="0.6875" y1="0.0875" x2="0.0875" y2="0.0875" id="bc23e92c-d89b-436c-ab84-abc0fe2f02eb" layer="0" color="8" />
     <line x1="0.0" y1="-0.35" x2="0.0875" y2="-0.35" id="898d72f4-0320-40c9-99cd-ab98a1ed82ea" layer="0" />
     <line x1="0.6875" y1="0.0875" x2="0.7875" y2="-0.0125" id="fe157d2a-971f-4607-9d61-ceba20619aa2" layer="0" color="8" />
-    <text x="0.46411245411742275" y="0.1875" height="0.1" rotation="0.0" id="f38246bd-e4aa-44de-a4a8-b7b3567ea761" align="center" tstyle="Default" rich="0" layer="0">
+    <text x="0.46411245411742275" y="0.1875" height="0.1" rotation="0.0" id="48ae97ac-b35d-48c9-a8f8-8e926183db0b" align="center" tstyle="Default" rich="0" layer="0">
       <source>{header}</source>
     </text>
   </entities>

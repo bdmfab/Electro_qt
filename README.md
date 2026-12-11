@@ -413,3 +413,29 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 
 ## 0.26.1
 - Fixed: after a tool finished (or right-click repeated it) the old tool and Select (V) were both highlighted on the toolbar. The toolbar follow code blocked the action signals the exclusive group needs to un-tick the previous tool. Now exactly one tool is highlighted: Select after a tool finishes, the repeated tool after right-click.
+
+## 0.26.2 - faster part-property updates
+- Profiled on Router.eqt: the model side (load, field refresh, wire numbering, label resolve) takes well under 0.3 s for the whole job; the time was in redrawing. Five sheets each hold a 2,700-line block (A6_RS), and every Part properties change rebuilt all nine sheets, creating (and hit-test stroking) a graphics item per line - roughly 20,000 items per edit.
+- A placed block now draws its lines / arcs / open circles as one path per style (`BatchItem`) instead of one item each; text and filled dots are unchanged.
+- A part-property change redraws only the sheets that place that block (plus panel sheets), with a wait cursor. Other full rebuilds (layers, sheet add ...) are unchanged but are faster through the batching.
+- Not measured in the sandbox (no Qt there): please time it on Router.eqt and report.
+
+## 0.27.0
+- **Opening a project** shows an "Opening project" window with a bar and what it is doing (reading the file, library, drawing sheet n of m).
+- **Title block changes** redraw the visible sheet at once and the other sheets one by one in the background (status bar: "Updating sheets... n left"), so the window no longer freezes while every sheet of a big job is rebuilt.
+- **Adding wires / any edit:** the cross-reference refresh (every sheet) and the Panel parts list now run 250 ms after the edit instead of inside the click, so drawing a chain of wires is not held up and repeated edits share one refresh.
+- **Timing switch:** start with `ELECTRO_PROFILE=1` (Linux: `ELECTRO_PROFILE=1 python run_electro.py`; Windows: `set ELECTRO_PROFILE=1` first) and any step over 20 ms prints its time to the terminal (`scene.add_entities`, `scene.rebuild`, `scene.refresh_wire_labels`, `main.refresh_after_edit` ...). If something is still slow, send me those lines.
+- Not measured in the sandbox (no Qt there). On Router.eqt the model-side work behind every one of these steps (numbering, labels, xrefs, parts list) measured under 0.02 s in total, so the time is in drawing items.
+
+## 0.27.1
+- From the profile on Router.eqt: placing the 2,700-object A6_RS block took ~0.8 s per copy to build, every time any sheet was redrawn, while small parts took 40-130 ms. The model side was already fast, so the cost was in drawing; the text (outlining each string with the font) is the prime suspect. Text outlines are now cached per (font, string, alignment), so a string is shaped once and every later redraw reuses it.
+- With `ELECTRO_PROFILE=1` a slow placed part now prints a split: `BlockRefItem <block>: resolve ... ms, others+text (n items) ... ms, batches (n) ... ms`.
+
+## 0.27.2
+- Profiling detail: with `ELECTRO_PROFILE=1` the program prints its version at start, and a slow `_add_item` is split into building the item and `scene.addItem`; a slow outline (`shape`) of a placed block prints who asked for it. (The 0.27.1 profile showed building the block takes under 50 ms but adding it to the scene ~0.8 s.)
+
+## 0.27.3
+- **Fix:** the line batching announced in 0.26.2 had been applied to the wrong class (`SlotItem`, the slot marks shown while making a block) instead of `BlockRefItem`, so placed blocks were still built one graphics item per line (~0.8 s for each 2,700-line A6_RS). Batching is now in `BlockRefItem`; `SlotItem` is back to its original code. The 0.27.2 profile showed the cost was in building the item (780 ms) and not in adding it to the scene (56 ms).
+
+## 0.27.4
+- Your 0.27.3 profile: placing A6_RS fell from ~850 ms to ~170 ms, of which ~150 ms was copying the block's 2,700 objects (deep copy). Lines, arcs and circles now take a plain copy (`geometry.clone_entity`); on Router.eqt the copy step measured ~12x faster (246 ms -> 20 ms here). Copy / paste uses the same function, so it is faster too.

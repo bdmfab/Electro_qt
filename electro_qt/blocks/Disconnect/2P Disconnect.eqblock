@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<block name="2P Disconnect" description="DESC" part_number="xxxx" tag_prefix="DS" hyperlink="" manufacturer="" increment="1" connector="0" exclude_bom="0" fp_w="0.0" fp_h="0.0" fp_d="0.0" mount="" rail_cl="0.0" prefix_rule="" poles="2" label_pos="right" folder="Disconnect" terminal_text_editable="0" header="Horizontal" header_lines="description,part_label,tag">
+  <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
+  <blocklayer name="Dashed" color="7" kind="graphics" numbered="0" scheme="" linetype="dashed" lineweight="0.0" phase="" />
+  <entities>
+    <line x1="0.0" y1="0.0" x2="0.0" y2="-0.175" id="dc1d5698-9641-4600-9b62-d7e9a3114f3a" layer="0" />
+    <line x1="0.0" y1="-0.175" x2="0.0875" y2="-0.35" id="7d206d04-0e37-417d-9186-874b2e1f1798" layer="0" />
+    <line x1="0.0" y1="-0.35" x2="0.0" y2="-0.525" id="b1e40cba-1ad4-4308-9d67-0b244ea83125" layer="0" />
+    <line x1="-0.0875" y1="-0.6125" x2="0.0875" y2="-0.6125" id="5206ddcd-45f4-4878-9ded-e9f8a212a6e6" layer="0" />
+    <line x1="0.0875" y1="-0.6125" x2="0.0875" y2="-0.525" id="490fd35c-01d4-4981-9f49-c7abd24142cf" layer="0" />
+    <line x1="0.0875" y1="-0.525" x2="-0.0875" y2="-0.525" id="a40a51c3-fc9e-4ca9-bd92-8d85600d47b7" layer="0" />
+    <line x1="-0.0875" y1="-0.525" x2="-0.0875" y2="-0.6125" id="99392079-7e04-4d73-b9e9-bf9cc3f37146" layer="0" />
+    <line x1="-0.0875" y1="-0.875" x2="0.0875" y2="-0.875" id="8023e4b5-156a-4d2f-9795-ebd86715bba1" layer="0" />
+    <line x1="0.0875" y1="-0.875" x2="0.0875" y2="-0.7875" id="51c2c2c1-f45e-4615-b37d-352cc3ef256a" layer="0" />
+    <line x1="0.0875" y1="-0.7875" x2="-0.0875" y2="-0.7875" id="d65f0fcb-11af-4e8a-bcec-2b0a5edc81fd" layer="0" />
+    <line x1="-0.0875" y1="-0.7875" x2="-0.0875" y2="-0.875" id="5efbd1b0-8267-4fdb-bdb5-cf21d6920fa1" layer="0" />
+    <line x1="-0.07" y1="-0.6125" x2="-0.07" y2="-0.7875" id="0b99407b-21b8-4545-ae02-77a2278336c8" layer="0" />
+    <line x1="0.07" y1="-0.6125" x2="0.07" y2="-0.7875" id="258f0b4f-b869-4efe-81a9-d321989b0a10" layer="0" />
+    <line x1="0.0" y1="-0.875" x2="0.0" y2="-1.05" id="8d41f771-2f77-4b8a-99be-1e83f7c32254" layer="0" />
+    <line x1="0.35" y1="0.0" x2="0.35" y2="-0.175" id="f128ad18-3295-4b03-997f-452e7328b91e" layer="0" />
+    <line x1="0.35" y1="-0.175" x2="0.4375" y2="-0.35" id="c94ed44f-114a-4f91-8a2f-8f0782837890" layer="0" />
+    <line x1="0.35" y1="-0.35" x2="0.35" y2="-0.525" id="03a6dcab-f259-45d6-871d-6282b2f1ff96" layer="0" />
+    <line x1="0.2625" y1="-0.6125" x2="0.4375" y2="-0.6125" id="cf17b5cb-8a9f-4df0-ab18-759c5424cf84" layer="0" />
+    <line x1="0.4375" y1="-0.6125" x2="0.4375" y2="-0.525" id="de145ea2-332d-4f29-ac1b-da88c9260c32" layer="0" />
+    <line x1="0.4375" y1="-0.525" x2="0.2625" y2="-0.525" id="f7319de6-c4d8-49a8-bcae-e38d549e5c0c" layer="0" />
+    <line x1="0.2625" y1="-0.525" x2="0.2625" y2="-0.6125" id="3cdcd47b-906c-4be5-ad6c-dce5f4107193" layer="0" />
+    <line x1="0.2625" y1="-0.875" x2="0.4375" y2="-0.875" id="038466d9-bee5-4cee-8158-4c5ae431627d" layer="0" />
+    <line x1="0.4375" y1="-0.875" x2="0.4375" y2="-0.7875" id="b22e8f3f-a5d2-4b21-97d8-ebae462c0306" layer="0" />
+    <line x1="0.4375" y1="-0.7875" x2="0.2625" y2="-0.7875" id="55ba1903-bf1a-4567-a6b0-be854fa4ce8c" layer="0" />
+    <line x1="0.2625" y1="-0.7875" x2="0.2625" y2="-0.875" id="5da465c2-d00f-489f-9389-bf03d5704a5c" layer="0" />
+    <line x1="0.28" y1="-0.6125" x2="0.28" y2="-0.7875" id="0bde155e-6ab1-4f76-9b0a-7b6de0104d31" layer="0" />
+    <line x1="0.42" y1="-0.6125" x2="0.42" y2="-0.7875" id="19835b8e-5dd6-45c1-b151-0759ea988e65" layer="0" />
+    <line x1="0.35" y1="-0.875" x2="0.35" y2="-1.05" id="f4723f63-62bf-4cf6-bc70-fd5bdd51cfa5" layer="0" />
+    <line x1="0.04375" y1="-0.2625" x2="0.39375" y2="-0.2625" id="165c6419-7b93-4e4b-90e4-24e4f677539a" layer="Dashed" />
+    <line x1="0.39375" y1="-0.2625" x2="0.7" y2="-0.2625" id="67c7dabd-8b22-4d03-9bca-cc1805fb37d0" layer="0" />
+    <line x1="0.7" y1="-0.2625" x2="0.875" y2="-0.525" id="7a962b65-d3a8-48ea-a3e5-36c6b674c8dd" layer="0" />
+    <text x="0.975" y="-0.05" height="0.1" rotation="0.0" id="8de54d43-c900-4b13-8c2b-938fc8f9b076" align="left" tstyle="Default" rich="0" layer="0">
+      <source>{header}</source>
+    </text>
+  </entities>
+  <slot terminal="1" x="0.0" y="0.0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="2" x="0.0" y="-1.05" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="3" x="0.35" y="0.0" num_dx="0.0" num_dy="0.0" />
+  <slot terminal="4" x="0.35" y="-1.05" num_dx="0.0" num_dy="0.0" />
+</block>
