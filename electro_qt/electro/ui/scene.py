@@ -1552,7 +1552,23 @@ class EditorScene(QGraphicsScene):
             if alld:
                 self.undo.push(EditCmd(self, "Dimension text height", modify=[(d, {"th": h}) for d in alld]))
 
+    def edit_bom_item(self, e):
+        """Edit a BOM marker (BomItem) in its dialog."""
+        from .bomitemdlg import BomItemDialog
+        from .. import bomextra
+        dlg = BomItemDialog(QApplication.activeWindow(), bomextra.known(self.project), e)
+        if not dlg.exec():
+            return
+        v = dlg.result_values()
+        lab = bomextra.label(v["pn"], v["qty"], v["unit"])
+        v.update(source=lab, resolved=lab)
+        if all(getattr(e, k) == x for k, x in v.items()):
+            return
+        self.undo.push(EditCmd(self, "Edit BOM item", modify=[(e, v)]))
+
     def edit_text(self, e: m.Text):
+        if isinstance(e, m.BomItem):
+            return self.edit_bom_item(e)
         from .textdlg import RichTextDialog
         dlg = RichTextDialog(QApplication.activeWindow(), e.source, getattr(e, "rich", False), "Edit text", e.align)
         if not dlg.exec():

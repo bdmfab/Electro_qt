@@ -769,6 +769,34 @@ class BlockRefItem(GroupItem):
         return p
 
 
+class BomItemItem(TextItem):
+    """A BOM marker: its text label with a box around it."""
+    _pad = 0.0
+    _boxpen = None
+
+    def __init__(self, e, layers, scene_ref):
+        super().__init__(e, layers, scene_ref)
+        self.prepareGeometryChange()
+        self._pad = 0.05 / ((e.height / 0.72) / 100.0)          # 0.05 model units, in the text's own scale
+
+    def boundingRect(self):
+        return self.path().boundingRect().adjusted(-self._pad, -self._pad, self._pad, self._pad)
+
+    def shape(self):
+        p = QPainterPath(); p.addRect(self.boundingRect())
+        return p
+
+    def _restyle(self, selected):
+        super()._restyle(selected)
+        self._boxpen = make_pen(self._entity, self._layers, selected)
+
+    def paint(self, painter, option, widget=None):
+        super().paint(painter, option, widget)
+        if self._boxpen is not None:
+            painter.setPen(self._boxpen); painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRect(self.boundingRect())
+
+
 def build_item(e, layers, scene_ref):
     if isinstance(e, m.BlockRef): return BlockRefItem(e, layers, scene_ref)
     if isinstance(e, m.SlotMark): return SlotItem(e, layers, scene_ref)
@@ -780,5 +808,6 @@ def build_item(e, layers, scene_ref):
     if isinstance(e, m.Rect): return RectItem(e, layers, scene_ref)
     if isinstance(e, m.Circle): return CircleItem(e, layers, scene_ref)
     if isinstance(e, m.Arc): return ArcItem(e, layers, scene_ref)
+    if isinstance(e, m.BomItem): return BomItemItem(e, layers, scene_ref)
     if isinstance(e, m.Text): return TextItem(e, layers, scene_ref)
     return None

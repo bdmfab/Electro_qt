@@ -36,7 +36,9 @@ STANDARDS_BOX_W = 120    # colour standard drop-down
 STYLES_BOX_W = 85        # text style drop-down
 
 TOOL_KEYS = {"select": "V", "line": "L", "rect": "R", "circle": "C", "arc": "A", "dot": "D", "text": "T",
-             "trim": "X", "fillet": "F", "chamfer": "H", "wires": "W", "cloud": "K", "slot": "S"}
+             "trim": "X", "fillet": "F", "chamfer": "H", "wires": "W", "cloud": "K", "bomitem": "B", "slot": "S"}
+
+TOOL_LABELS = {"bomitem": "BOM item"}
 
 
 def default_project() -> m.Project:
@@ -254,6 +256,7 @@ class MainWindow(QMainWindow):
         fm.addAction(self._act("&Save", self.on_save, S.Save))
         fm.addAction(self._act("Save &As...", self.on_save_as, S.SaveAs))
         fm.addSeparator()
+        fm.addAction(self._act("BOM &addendum...", self.on_bom_addendum))
         ex = fm.addMenu("&Export")
         ex.addAction(self._act("&Wire list (CSV)...", lambda: self.on_export("wires")))
         ex.addAction(self._act("Wire &labels (CSV)...", lambda: self.on_export("labels")))
@@ -364,7 +367,7 @@ class MainWindow(QMainWindow):
         for name in TOOLS:
             if name not in TOOL_KEYS:          # resize / paste: started from menus, not the toolbar
                 continue
-            a = self._act(f"{name.capitalize()} ({TOOL_KEYS[name]})", None, TOOL_KEYS[name], True, name == "select")
+            a = self._act(f"{TOOL_LABELS.get(name, name.capitalize())} ({TOOL_KEYS[name]})", None, TOOL_KEYS[name], True, name == "select")
             a.toggled.connect(lambda on, n=name: on and self.scene_ is not None
                               and self.scene_.tool.name != n and self.scene_.request_tool(n))
             grp.addAction(a); tb.addAction(a); self.tool_actions[name] = a
@@ -1057,6 +1060,14 @@ class MainWindow(QMainWindow):
         self._refresh_library()
         QMessageBox.information(self, "Import library",
                                 f"{added} block(s) added" + (f"; {renamed} renamed because the name was in use." if renamed else "."))
+
+    def on_bom_addendum(self):
+        from .bomitemdlg import AddendumDialog
+        dlg = AddendumDialog(self, self.project.addendum)
+        if dlg.exec():
+            self.project.addendum = dlg.result_rows()
+            self._extra_dirty = True
+            self._title()
 
     def on_export(self, kind):
         from .. import reports

@@ -174,6 +174,7 @@ def build():
            ["V", "Select", "Click, or drag a box. Hold a click for 300 ms before dragging an object, so a click never nudges it."],
            ["L", "Line", "Click points; Esc or right-click ends. Type a length and press Enter or Space."],
            ["R / C / A", "Rectangle / Circle / Arc", "Arc: click both ends, then move the centre to set the radius."],
+           ["B", "BOM item", "A boxed marker for an extra BOM line (bulk cable, hardware). See Exports."],
            ["K", "Cloud", "Revision cloud: click two opposite corners. Select it for corner grips (resize); right-click &gt; Cloud scallop size sets the arc length. Put it on your own revision layer."],
            ["D", "Dot", "A filled dot (a junction)."],
            ["T", "Text", "Opens the text editor (below)."],
@@ -363,9 +364,18 @@ def build():
             "length (in), number mode."],
            ["Wire labels (CSV)", "One column, LabelText: each wire number twice (one label per end), for a label printer."],
            ["Bill of materials (CSV)", "Placed parts grouped by part number + manufacturer + description: item, "
-            "qty, part number, manufacturer, description, block, tags, plus one column per extra block data field. "
+            "qty, part number, manufacturer, description, block, tags, hyperlink, plus one column per extra block data field. "
             "Terminal blocks on a panel layout are added, grouped by part number. Off-page connectors and "
-            "excluded parts are left out; the window warns about blank part numbers."],
+            "excluded parts are left out; the window warns about blank part numbers. BOM items and the addendum "
+            "(below) follow the placed parts."],
+           ["BOM item (B)", "For things that are not parts on the drawing, such as bulk cable. Click where the boxed "
+            "marker goes (<b>#Q7555-1  10 ft</b>); the dialog takes part number (pick one already used, or type), "
+            "manufacturer, description, hyperlink, quantity and unit. Each marker is its own BOM line unless "
+            "<b>Combine</b> is ticked: combining markers with the same part number, manufacturer and unit are added "
+            "into one line (their sheet/zones are listed). Double-click a marker to edit it."],
+           ["File &gt; BOM addendum...", "A table kept in the project of lines that are always in the BOM (hardware, labels, "
+            "spares): part number, manufacturer, description, hyperlink, quantity, unit, note. A line with the same part "
+            "number, manufacturer and unit as combining BOM items is added into theirs."],
            ["PDF - all sheets", "<b>pdf/&lt;tab name&gt;.pdf</b> per sheet and one merged <b>pdf/&lt;Job&gt;.pdf</b>. "
             "Vector, black on white. A progress window lists each file as it is made. Reference PDFs are appended to the merged file."],
            ["PDF - this sheet", "Just the current sheet."],

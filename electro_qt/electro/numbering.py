@@ -420,12 +420,15 @@ def update(project) -> Report:
                 rep.unreached.append((pg, n.anchor))
                 n.numbered = False
                 continue
-            if gid is not None and n.value and (gid not in first_value or n.fixed or id(n) in sources):
+            if gid is not None and n.value and n.value != "~" and (gid not in first_value or n.fixed or id(n) in sources):
                 first_value[gid] = n.value               # a typed number wins over the first one
     # a typed number on one end of a connector wins on the others
     for gi, g in enumerate(groups):
         val = first_value.get(gi)
         src = [n for n in g if id(n) in sources and n.numbered]
+        if (not val or val == "~") and src:                              # (a wire holding the From of two names belongs to both groups
+            val = src[0].value                           # but group_of keeps only one: the other still has its number)
+            first_value[gi] = val
         for n in g:                                      # a To whose From was never numbered is not numbered either
             if n.value == "~" and not any(x.numbered and x.value != "~" for x in g if id(x) in sources):
                 cn = _connector_number(project, n.page, n)

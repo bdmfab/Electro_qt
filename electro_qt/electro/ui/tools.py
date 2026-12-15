@@ -331,6 +331,27 @@ class TextTool(Tool):
         sc.tool_done()
 
 
+class BomItemTool(Tool):
+    """BOM item: click where the boxed marker ("#Q7555-1  10 ft") goes; a dialog asks for its part number (pick
+    from the ones already used), manufacturer, description, hyperlink, quantity and unit, and whether it combines."""
+    name = "bomitem"
+
+    def hint(self): return "BOM item: click where the marker goes"
+
+    def press(self, pt):
+        from .bomitemdlg import BomItemDialog
+        from .. import bomextra
+        sc = self.scene
+        dlg = BomItemDialog(QApplication.activeWindow(), bomextra.known(sc.project))
+        if dlg.exec():
+            v = dlg.result_values()
+            lab = bomextra.label(v["pn"], v["qty"], v["unit"])
+            ts = sc.current_text_style()
+            sc.add_entities([m.BomItem(pt[0], pt[1], lab, lab, ts.height, 0.0, sc.new_style(ts.color), font=ts.font,
+                                       tstyle=ts.name, **v)], "BOM item")
+        sc.tool_done()
+
+
 class SlotTool(Tool):
     """Mark where a wire lands on a part while drawing it (a `wire#` slot). Stays
     active for several slots; Esc / Enter / right-click finishes."""
@@ -833,7 +854,7 @@ class ResizeTool(Tool):
 
 
 TOOLS = {"select": SelectTool, "line": LineTool, "rect": RectTool, "cloud": CloudTool, "circle": CircleTool,
-         "dot": DotTool, "text": TextTool, "trim": TrimTool, "fillet": FilletTool,
+         "dot": DotTool, "text": TextTool, "bomitem": BomItemTool, "trim": TrimTool, "fillet": FilletTool,
          "chamfer": ChamferTool, "wires": WiresTool, "paste": PasteTool, "resize": ResizeTool,
          "slot": SlotTool, "place": PlaceBlockTool, "origin": OriginTool,
          "arc": ArcTool, "base": BasePointTool}

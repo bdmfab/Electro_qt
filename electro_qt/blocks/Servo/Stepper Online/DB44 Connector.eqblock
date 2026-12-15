@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<block name="DB44 Connector" description="" part_number="#ANMBEST_MD587" tag_prefix="" hyperlink="" manufacturer="" increment="0" connector="0" exclude_bom="0" fp_w="0.0" fp_h="0.0" fp_d="0.0" mount="" rail_cl="0.0" prefix_rule="" poles="1" label_pos="above" folder="Servo/Stepper Online" terminal_text_editable="0">
+  <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
+  <entities>
+    <line x1="-0.525" y1="-0.0875" x2="0.525" y2="-0.0875" id="3940674a-3ac6-4e3d-8eed-fb68334d9371" layer="0" color="8" />
+    <line x1="0.525" y1="-0.0875" x2="0.525" y2="0.0875" id="03f73eca-94c5-42bf-9375-17bdedd8d314" layer="0" color="8" />
+    <line x1="0.525" y1="0.0875" x2="-0.525" y2="0.0875" id="27dc688c-6649-4f0c-b7b4-7f580aa32685" layer="0" color="8" />
+    <line x1="-0.525" y1="0.0875" x2="-0.525" y2="-0.0875" id="6a1de453-2f0e-4659-813a-036487809c37" layer="0" color="8" />
+    <text x="0.0" y="-0.0361095015404338" resolved="&lt;size=0.667&gt;DB44&lt;/size&gt;" height="0.12" rotation="0.0" id="d46bf97d-e823-4d40-9329-921491412ddf" align="center" tstyle="Default" rich="1" layer="0" color="9">
+      <source>&lt;size=0.667&gt;DB44&lt;/size&gt;</source>
+    </text>
+    <text x="0.0" y="0.1875" height="0.1" rotation="0.0" id="1ace0545-4245-443a-aae7-dec279cf8158" align="center" tstyle="Default" rich="0" layer="0">
+      <source>{part_label}</source>
+    </text>
+  </entities>
+</block>

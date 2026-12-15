@@ -210,6 +210,12 @@ class Exporter:
             lay.add_arc((e.cx, e.cy), e.r, e.start, e.end, dxfattribs=a)
         elif isinstance(e, m.Text):
             self.add_text(lay, e, a)
+            if isinstance(e, m.BomItem):                     # the marker's box
+                from .geometry import text_extent
+                x0, y0, x1, y1 = text_extent(e)
+                pad = 0.05
+                lay.add_lwpolyline([(x0 - pad, y0 - pad), (x1 + pad, y0 - pad), (x1 + pad, y1 + pad),
+                                    (x0 - pad, y1 + pad)], close=True, dxfattribs=a)
         elif isinstance(e, m.PanelObj):
             self.add_panel(lay, e, a)
         elif isinstance(e, m.Dim):

@@ -9,7 +9,7 @@ from .geometry import leaves
 
 WIRE_HEADER = ["Wire", "Layer", "Page", "Zone", "From", "To", "Other connections", "Length (in)", "Number mode"]
 LABEL_HEADER = ["LabelText"]
-BOM_BASE = ["Item", "Qty", "Part number", "Manufacturer", "Description", "Block", "Tags"]
+BOM_BASE = ["Item", "Qty", "Part number", "Manufacturer", "Description", "Block", "Tags", "Hyperlink"]
 
 
 def _terminals(project, sheet, nets):
@@ -79,7 +79,7 @@ def bom(project):
             pn = r.props.get("part_number", blk.part_number)
             mf = r.props.get("manufacturer", blk.manufacturer)
             ds = r.props.get("description", blk.description)
-            g = groups.setdefault((pn, mf, ds, blk.name), {"tags": [], "data": dict(blk.data)})
+            g = groups.setdefault((pn, mf, ds, blk.name), {"tags": [], "data": dict(blk.data), "link": blk.hyperlink})
             g["tags"].append(r.tag)
             for k in blk.data:
                 if k not in keys:
@@ -87,7 +87,7 @@ def bom(project):
     from .panel import layout_parts
     for name, qty in layout_parts(project).items():                  # terminal blocks etc.: only on the panel layout
         blk = project.blocks[name]
-        g = groups.setdefault((blk.part_number, blk.manufacturer, blk.description, name), {"tags": [], "data": dict(blk.data)})
+        g = groups.setdefault((blk.part_number, blk.manufacturer, blk.description, name), {"tags": [], "data": dict(blk.data), "link": blk.hyperlink})
         g["tags"].extend([""] * qty)
         for k in blk.data:
             if k not in keys:
@@ -96,7 +96,14 @@ def bom(project):
     rows = []
     for i, ((pn, mf, ds, name), g) in enumerate(sorted(groups.items(), key=lambda kv: (kv[0][0] == "", kv[0][0], kv[0][3])), 1):
         tags = sorted(t for t in g["tags"] if t)
-        rows.append([i, len(g["tags"]), pn, mf, ds, name, ", ".join(tags)] + [g["data"].get(k, "") for k in keys])
+        rows.append([i, len(g["tags"]), pn, mf, ds, name, ", ".join(tags), g["link"]] +
+                    [g["data"].get(k, "") for k in keys])
+    from . import bomextra                                          # bulk items / addendum: after the placed parts
+    for x in bomextra.rows(project):
+        q = x["qty"]
+        qty = bomextra.qty_text(q, x["unit"]) if x["unit"] else (int(q) if float(q).is_integer() else q)
+        rows.append([len(rows) + 1, qty, x["pn"], x["mfr"], x["desc"], x["kind"], ", ".join(x["where"]),
+                     x["link"]] + [""] * len(keys))
     return header, rows
 
 

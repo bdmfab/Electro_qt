@@ -1768,3 +1768,56 @@ def test_cloud_roundtrip_and_dxf_registered():
     back = xmlio.ent_from_xml(xmlio.ent_to_xml(cl))
     assert isinstance(back, m.Cloud) and back.bump == 0.4 and (back.w, back.h) == (3, 2) and back.style.layer == "REV"
     assert m.ENTITY_TYPES["cloud"] is m.Cloud
+
+
+def test_one_wire_holding_two_from_names_numbers_both_groups():
+    """A rail with two From connectors (0V-Input and 0V_Output): the To wires of BOTH names get its number."""
+    from electro import numbering as nb, blocks as bk
+    p = m.Project("g")
+    sh = [p.add_sheet(m.Sheet(i)) for i in (1, 2, 3)]
+    p.layers["W"] = m.Layer("W", 5, "wire", True, "<g_incident>")
+    for k in ("from", "to"):
+        b = bk.default_connector_block(k); p.blocks[b.name] = b
+    rail = m.Line(1, 5, 3, 5, m.Style("W")); rail.number = m.WireNumber("locked", "0V")
+    sh[0].entities.append(rail)
+    for kind, pg, x, tag in (("From", 0, 1, "A"), ("From", 0, 3, "B"), ("To", 1, 1, "A"), ("To", 2, 1, "B")):
+        r = m.BlockRef(kind, x, 5, 0 if x == 1 else 180); r.tag = tag
+        r.props["tag_mode"] = "manual"
+        sh[pg].entities.append(r)
+    for pg in (1, 2):
+        sh[pg].entities.append(m.Line(1, 5, 3, 5, m.Style("W")))
+    rep = nb.update(p)
+    got = {pg: [w.value for _, w in v] for pg, v in rep.changes.items()}
+    assert got.get(2) == ["0V"] and got.get(3) == ["0V"], got
+
+
+def test_bom_items_and_addendum():
+    from electro import bomextra as bx, reports, xmlio
+    import tempfile, os
+    p = m.Project("b")
+    s1, s2 = p.add_sheet(m.Sheet(1)), p.add_sheet(m.Sheet(2))
+    def item(sh, pn, qty, comb, x=1.0):
+        it = m.BomItem(x, 1.0, bx.label(pn, qty, "ft"), bx.label(pn, qty, "ft"), pn=pn, mfr="Belden", qty=qty,
+                       unit="ft", combine=comb)
+        sh.entities.append(it); return it
+    item(s1, "Q7555-1", 10, False); item(s1, "Q7555-1", 10, False, 3.0)       # two separate markers: two lines
+    item(s2, "Q7555-1", 10, False)
+    item(s1, "W1", 5, True); item(s2, "W1", 7, True)                          # combined: one line, 12 ft
+    p.addendum.append(m.BomExtra("W1", "Belden", "wire", "", 3, "ft", "spare"))
+    p.addendum.append(m.BomExtra("LBL", "", "labels", "http://x", 20, "", ""))
+    assert bx.label("Q7555-1", 10, "ft") == "#Q7555-1  10 ft" and set(bx.known(p)) == {"Q7555-1", "W1", "LBL"}
+    header, rows = reports.bom(p)
+    byq = [r for r in rows if r[2] == "Q7555-1"]
+    assert len(byq) == 3 and all(r[1] == "10 ft" for r in byq)
+    w1 = [r for r in rows if r[2] == "W1"]
+    assert len(w1) == 1 and w1[0][1] == "15 ft" and "01/" in w1[0][6] and "spare" in w1[0][6]
+    lbl = [r for r in rows if r[2] == "LBL"][0]
+    assert lbl[1] == 20 and lbl[7] == "http://x" and lbl[5] == "Addendum"
+    path = os.path.join(tempfile.mkdtemp(), "t.eqt")
+    xmlio.save_project(p, path)
+    q = xmlio.load_project(path)
+    q = q[0] if isinstance(q, tuple) else q
+    assert [x.pn for x in q.addendum] == ["W1", "LBL"] and q.addendum[0].qty == 3
+    back = [e for e in q.sheets[1].entities if isinstance(e, m.BomItem)]
+    assert len(back) == 3 and back[0].pn == "Q7555-1" and back[2].combine and back[0].unit == "ft"
+    assert reports.bom(q)[1] == rows

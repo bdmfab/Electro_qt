@@ -96,6 +96,33 @@ class Text:
 
 
 @dataclass
+class BomItem(Text):
+    """An extra bill-of-materials line placed on a sheet (bulk cable, hardware ...), drawn as a boxed label
+    "#PN qty unit". `combine`: add up with the other combining items of the same part number in the BOM; the
+    default keeps every marker as its own BOM line."""
+    pn: str = ""
+    mfr: str = ""
+    desc: str = ""
+    link: str = ""
+    qty: float = 1.0
+    unit: str = ""
+    combine: bool = False
+    TAG = "bomitem"
+
+
+@dataclass
+class BomExtra:
+    """A row of the project's BOM addendum table: always in the BOM, whatever is on the sheets."""
+    pn: str = ""
+    mfr: str = ""
+    desc: str = ""
+    link: str = ""
+    qty: float = 1.0
+    unit: str = ""
+    note: str = ""
+
+
+@dataclass
 class BlockRef:
     block: str
     x: float; y: float
@@ -171,7 +198,7 @@ class Dim:
     TAG = "dim"
 
 
-ENTITY_TYPES = {c.TAG: c for c in (Line, Rect, Cloud, Circle, Arc, Text, BlockRef, SlotMark, Group, PanelObj, Dim)}
+ENTITY_TYPES = {c.TAG: c for c in (Line, Rect, Cloud, BomItem, Circle, Arc, Text, BlockRef, SlotMark, Group, PanelObj, Dim)}
 
 
 # ---------------------------------------------------------------- blocks
@@ -389,6 +416,7 @@ class Project:
     multiline_presets: dict = field(default_factory=default_multiline_presets)
     text_styles: dict = field(default_factory=default_text_styles)
     header_styles: dict = field(default_factory=default_header_styles)
+    addendum: list = field(default_factory=list)   # BomExtra rows (the BOM addendum table)
     prefix_rules: list = field(default_factory=default_prefix_rules)
     schemes: dict = field(default_factory=dict)    # user wire-number schemes: name -> pattern
     info: dict = field(default_factory=lambda: {"job": "", "drawn": "", "date": ""})

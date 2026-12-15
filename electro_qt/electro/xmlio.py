@@ -87,7 +87,7 @@ def ent_from_xml(el):
 
 def _required(cls, el):
     # Text.source is required positional; give a placeholder, filled after.
-    if cls is m.Text:
+    if issubclass(cls, m.Text):
         return {"source": ""}
     return {"children": []} if cls is m.Group else {}
 
@@ -262,6 +262,10 @@ def save_project(p: m.Project, path) -> None:
         e = ET.SubElement(hs, "header_style", name=h.name, font=h.font, height=_fmt(h.height), align=h.align,
                           spacing=_fmt(h.spacing), gap=_fmt(h.gap))
         ET.SubElement(e, "template").text = h.template
+    ad = ET.SubElement(root, "bom_addendum")
+    for x in p.addendum:
+        ET.SubElement(ad, "row", pn=x.pn, mfr=x.mfr, desc=x.desc, link=x.link, qty=_fmt(x.qty), unit=x.unit,
+                      note=x.note)
     pre = ET.SubElement(root, "multiline_presets")
     for mp in p.multiline_presets.values():
         pe = ET.SubElement(pre, "preset", name=mp.name, spacing=_fmt(mp.spacing), scheme=mp.scheme)
@@ -322,6 +326,10 @@ def load_project(path) -> m.Project:
                     float(h.get("gap", "0.1")))
         if not p.header_styles:
             p.header_styles = m.default_header_styles()
+        ad = root.find("bom_addendum")
+        if ad is not None:
+            p.addendum = [m.BomExtra(r.get("pn", ""), r.get("mfr", ""), r.get("desc", ""), r.get("link", ""),
+                                     float(r.get("qty", "1")), r.get("unit", ""), r.get("note", "")) for r in ad]
         tst = root.find("text_styles")
         if tst is not None:
             p.text_styles = {t.get("name"): m.TextStyle(

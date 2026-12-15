@@ -439,3 +439,13 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 
 ## 0.27.4
 - Your 0.27.3 profile: placing A6_RS fell from ~850 ms to ~170 ms, of which ~150 ms was copying the block's 2,700 objects (deep copy). Lines, arcs and circles now take a plain copy (`geometry.clone_entity`); on Router.eqt the copy step measured ~12x faster (246 ms -> 20 ms here). Copy / paste uses the same function, so it is faster too.
+
+## 0.27.5
+- **Fixed numbering of 3/07 and 4/07** (Router.eqt): on sheet 2 one wire (the 0 V rail, locked 02022) carries two From connectors, `0V-Input` and `0V_Output`. The numbering kept that wire in only one of the two connector groups, so the To wires of the other name (sheets 3, 4 and 8) were left with the placeholder "~" and never received the number, while `0V_Output` on sheets 5-7 and 9 did. A wire holding the From of two names now gives its number to both. Test added.
+- Tip: those two names are one wire, so you may want to use one name for both.
+
+## 0.28.0 - BOM items and addendum
+- **BOM item tool (B):** a boxed marker `#Q7555-1  10 ft` placed on a sheet (`m.BomItem`, a Text with part number, manufacturer, description, hyperlink, quantity, unit and *Combine*). Its dialog has a part-number pick list (type to filter) filled from the BOM items and addendum already in the job; picking one fills the other fields. Double-click edits. Saved in the sheet, so it survives every BOM export.
+- **Combine** (off by default): off = each marker is its own BOM line; on = markers with the same part number + manufacturer + unit are added into one line (their sheet/zones are listed in Tags).
+- **File > BOM addendum...:** a table in the project (`Project.addendum`) of always-included lines (part number, manufacturer, description, hyperlink, qty, unit, note). A line matching combining BOM items is added into theirs.
+- BOM CSV: new **Hyperlink** column (also filled from placed parts' library hyperlink); BOM items / addendum come after the placed parts, with a unit in the Qty cell ("15 ft"). DXF export draws the marker's box. Logic is Qt-free in `electro/bomextra.py` (tested); the dialogs and marker drawing are untested in the sandbox.
