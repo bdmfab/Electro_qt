@@ -449,3 +449,19 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 - **Combine** (off by default): off = each marker is its own BOM line; on = markers with the same part number + manufacturer + unit are added into one line (their sheet/zones are listed in Tags).
 - **File > BOM addendum...:** a table in the project (`Project.addendum`) of always-included lines (part number, manufacturer, description, hyperlink, qty, unit, note). A line matching combining BOM items is added into theirs.
 - BOM CSV: new **Hyperlink** column (also filled from placed parts' library hyperlink); BOM items / addendum come after the placed parts, with a unit in the Qty cell ("15 ft"). DXF export draws the marker's box. Logic is Qt-free in `electro/bomextra.py` (tested); the dialogs and marker drawing are untested in the sandbox.
+
+## 0.29.0 - Profile families
+- `part_number` in a profile may be a list `{A, B, C}`; each placed part keeps its own part number, the profile supplies the footprint and the drop-down. Single values still work.
+- Part number in Part properties is an editable drop-down (the selected profile's list; with no profile, every part number of the block's profiles). Typing a new number with a family selected adds it to the list on OK (the note under the footprint says so); a different manufacturer makes a new profile. One hyperlink per family.
+- Parts that are *Not on back plate* now show the Profile row: the profile keeps only part numbers + link (size 0).
+- Library > Profiles...: edit/rename/delete profiles, their part-number lists, link and size. (Renaming does not touch parts that name the old profile; they still match by part number.)
+- Apply profile to a selection no longer overwrites each part's own part number for a family.
+- Qt-free logic tested (`test_profile_family_part_number_list`); the dialogs are untested in the sandbox.
+
+## 0.29.1 - Explicit new profile
+- Part properties: **New...** beside the Profile box makes a profile by the name you give (it takes the manufacturer / link shown; written on OK). Profile "(none)" keeps the footprint on the part only.
+- Pressing OK no longer creates a profile named after the part number (the cause of the stray profiles / part numbers). A typed part number joins the *selected* profile's list; nothing is created unless you chose New....
+- `profiles.save(section=name)` creates the section by that name when it does not exist yet.
+
+## 0.29.2 - BOM hyperlink
+- The BOM Hyperlink column used the block's default link only, so a link set on the placed part (Part properties) never appeared. It now uses the part's own link, falling back to the block's. Long links are written in full.

@@ -408,11 +408,22 @@ def build():
       "per part. In Part properties each placed part has a <b>Panel footprint</b>: width, height, depth, "
       "mounting (DIN rail or back plate) and the rail centre line. Paste the manufacturer, part number and "
       "hyperlink and, if that part number is a known <b>profile</b>, the footprint fills in; change a value to "
-      "overwrite it. A new part number is saved as a new profile when you press OK. The profile list shows only "
+      "overwrite it. A profile is never made automatically: press <b>New...</b> next to the Profile box, name it (the family, e.g. GMCBU-2B) and it is written when you press OK. With Profile set to (none) the footprint is kept on that part only. The profile list shows only "
       "profiles for that block. Profiles live in the hidden readable file <b>.electro_profiles.ini</b> in the "
       "library folder:")
     code("[Siemens 3RT2015-1BB41]\nblock = 3ph Contactor\nmanufacturer = Siemens\npart_number = 3RT2015-1BB41\n"
          "hyperlink = https://...\nwidth = 1.77\nheight = 3.34\ndepth = 3.46\nmounting = rail\nrail_cl = 0.0\nunits = in")
+    p("A profile can be a <b>family</b>: parts that are the same size and differ only in part number. Give "
+      "<b>part_number</b> a list; the Part number box in Part properties becomes a drop-down of that list. "
+      "Each placed part keeps its own part number (the BOM counts them separately). To add a number, select "
+      "the family's profile, type the new part number and press OK: it is added to the list (a different "
+      "manufacturer makes a new profile instead). A family has one hyperlink. <b>Library &gt; Profiles...</b> "
+      "edits, renames and deletes profiles and their part-number lists. A profile with width/height 0 has no "
+      "footprint: parts that are <i>Not on back plate</i> (field limit switches, say) can use one just as a saved "
+      "list of part numbers and a link.")
+    code("[GMCBU-2B]\nblock = 2P Breaker\nmanufacturer = Gladiator (Automation Direct)\n"
+         "part_number = {GMCBU-2B-1, GMCBU-2B-2, GMCBU-2B-6, GMCBU-2B-15}\nhyperlink = https://...\n"
+         "width = 1.39\nheight = 4.134\ndepth = 2.88\nmounting = rail\nrail_cl = 0\nunits = in")
     h2("Terminal blocks")
     bl("<b>Panel &gt; Add terminal blocks...</b>: pick a block from <b>Library/Terminals</b> and a quantity "
        "(default 1). The identifier comes from the block's tag prefix and counts up (TB1, TB2...). The stack "

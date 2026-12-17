@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<block name="P4MC_OUT(Head)" description="P4MC - Outputs" part_number="P4MC" tag_prefix="MC" hyperlink="" manufacturer="" increment="0" connector="0" prefix_rule="" poles="1" label_pos="above" folder="PLC/P4MC" terminal_text_editable="0">
+<block name="P4MC_OUT(Head)" description="P4MC - Outputs" part_number="P4MC" tag_prefix="MC" hyperlink="" manufacturer="" increment="0" connector="0" exclude_bom="1" fp_w="0.0" fp_h="0.0" fp_d="0.0" mount="" rail_cl="0.0" prefix_rule="" poles="1" label_pos="above" folder="PLC/P4MC" terminal_text_editable="0">
   <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
   <entities>
     <line x1="1.195710143" y1="-0.087660845" x2="0.845710143" y2="-0.087660845" id="89e037cc-04dd-43ee-a2d7-8db135dc372e" layer="0" color="8" />
@@ -383,13 +383,13 @@
     <line x1="1.225" y1="-7.7" x2="1.4" y2="-7.7" id="2a337596-06fd-48c6-b3ae-0ecef22e547a" layer="0" />
     <line x1="1.225" y1="-8.05" x2="1.4" y2="-8.05" id="e30e9459-5ad6-4b8f-aff3-63d7a1a967e2" layer="0" />
     <line x1="1.225" y1="-8.4" x2="1.4" y2="-8.4" id="909f1cb6-faff-4862-b860-13c6b69a4ac9" layer="0" />
-    <text x="0.8312499999999999" y="0.275" height="0.1" rotation="0.0" id="0e037fe0-4f02-48c5-88c3-f6e0e78db79d" align="center" tstyle="Default" rich="0" layer="0">
+    <text x="0.8312499999999999" y="0.275" height="0.1" rotation="0.0" id="dd884cc1-d42e-4b8b-a7f9-dcb7eb67c5fa" align="center" tstyle="Default" rich="0" layer="0">
       <source>{tag}</source>
     </text>
-    <text x="0.8312499999999999" y="0.43500000000000005" height="0.1" rotation="0.0" id="0fc77521-00c4-41e2-adfe-cd1744fff90f" align="center" tstyle="Default" rich="0" layer="0">
+    <text x="0.8312499999999999" y="0.43500000000000005" height="0.1" rotation="0.0" id="0cd919c6-504f-46f7-b76b-0903854897d3" align="center" tstyle="Default" rich="0" layer="0">
       <source>{part_label}</source>
     </text>
-    <text x="0.8312499999999999" y="0.5950000000000001" height="0.1" rotation="0.0" id="889e92e9-3aa9-4367-a942-b560d0d4876b" align="center" tstyle="Default" rich="0" layer="0">
+    <text x="0.8312499999999999" y="0.5950000000000001" height="0.1" rotation="0.0" id="82d955a3-6163-47aa-85ce-25cda1e8e6c0" align="center" tstyle="Default" rich="0" layer="0">
       <source>{description}</source>
     </text>
   </entities>

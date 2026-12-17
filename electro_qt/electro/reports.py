@@ -79,8 +79,9 @@ def bom(project):
             pn = r.props.get("part_number", blk.part_number)
             mf = r.props.get("manufacturer", blk.manufacturer)
             ds = r.props.get("description", blk.description)
-            g = groups.setdefault((pn, mf, ds, blk.name), {"tags": [], "data": dict(blk.data), "link": blk.hyperlink})
+            g = groups.setdefault((pn, mf, ds, blk.name), {"tags": [], "data": dict(blk.data), "link": ""})
             g["tags"].append(r.tag)
+            g["link"] = g["link"] or r.props.get("hyperlink", blk.hyperlink)       # the part's own link, else the block's
             for k in blk.data:
                 if k not in keys:
                     keys.append(k)

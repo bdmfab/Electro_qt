@@ -1821,3 +1821,49 @@ def test_bom_items_and_addendum():
     back = [e for e in q.sheets[1].entities if isinstance(e, m.BomItem)]
     assert len(back) == 3 and back[0].pn == "Q7555-1" and back[2].combine and back[0].unit == "ft"
     assert reports.bom(q)[1] == rows
+
+
+def test_profile_family_part_number_list(tmp_path):
+    from electro import profiles as pf
+    f = str(tmp_path)
+    open(f + "/.electro_profiles.ini", "w").write(
+        "[GMCBU-2B]\nblock = 2P Breaker\nmanufacturer = Gladiator\npart_number = {GMCBU-2B-1, GMCBU-2B-2,\n"
+        "    GMCBU-2B-6}\nhyperlink = http://x/#a=%22b%22\nwidth = 1.39\nheight = 4.134\ndepth = 2.88\n"
+        "[Old]\nblock = Fuse\npart_number = ONE\nwidth = 1\nheight = 1\n")
+    profs = pf.load(f)
+    assert profs["GMCBU-2B"]["parts"] == ["GMCBU-2B-1", "GMCBU-2B-2", "GMCBU-2B-6"]
+    assert profs["Old"]["parts"] == ["ONE"] and profs["Old"]["part_number"] == "ONE"
+    assert pf.find(profs, "Gladiator", "gmcbu-2b-6", block="2P Breaker")[0] == "GMCBU-2B"
+    assert pf.find(profs, "Gladiator", "GMCBU-2B-9", block="2P Breaker")[0] is None
+    # a new number joins the family's list; the size is untouched
+    pf.save("Gladiator", "GMCBU-2B-15", "http://x", 9, 9, 9, section="GMCBU-2B", folder=f, block="2P Breaker", keep_size=True)
+    p2 = pf.load(f)["GMCBU-2B"]
+    assert p2["parts"][-1] == "GMCBU-2B-15" and len(p2["parts"]) == 4 and p2["width"] == 1.39
+    pf.save("Gladiator", "GMCBU-2B-15", "http://x", 1, 1, 1, section="GMCBU-2B", folder=f, block="2P Breaker")
+    assert len(pf.load(f)["GMCBU-2B"]["parts"]) == 4                          # no duplicates
+    # a profile with no size (parts that are not on the plate) just keeps numbers and the link
+    pf.save("Omron", "EE-SX951-W", "http://y", 0, 0, 0, folder=f, block="LIMIT SWITCH", keep_size=True)
+    sw = pf.load(f)["EE-SX951-W"]
+    assert sw["width"] == 0 and sw["parts"] == ["EE-SX951-W"] and sw["hyperlink"] == "http://y"
+    # the editor's rewrite round-trips
+    assert pf.write_all(pf.load(f), f)
+    assert pf.load(f) == pf.load(f) and pf.load(f)["GMCBU-2B"]["parts"] == p2["parts"]
+
+
+def test_profile_created_by_name(tmp_path):
+    from electro import profiles as pf
+    f = str(tmp_path)
+    pf.save("Gladiator", "GMCBU-2B-6", "http://x", 1.39, 4.1, 2.9, section="GMCBU-2B", folder=f, block="2P Breaker")
+    pr = pf.load(f)
+    assert list(pr) == ["GMCBU-2B"] and pr["GMCBU-2B"]["parts"] == ["GMCBU-2B-6"] and pr["GMCBU-2B"]["width"] == 1.39
+
+
+def test_bom_hyperlink_is_the_parts_own(tmp_path):
+    from electro import reports
+    p = m.Project()
+    p.blocks["B"] = m.BlockDef("B", part_number="P", hyperlink="http://block")
+    s = p.add_sheet(m.Sheet(1, "A"))
+    s.entities += [m.BlockRef("B", 0, 0, 0, True, "X1", {"hyperlink": "http://" + "a" * 600}),
+                   m.BlockRef("B", 1, 0, 0, True, "X2", {"hyperlink": "http://" + "a" * 600})]
+    h, rows = reports.bom(p)
+    assert rows[0][1] == 2 and rows[0][7] == "http://" + "a" * 600

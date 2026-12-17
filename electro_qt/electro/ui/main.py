@@ -342,6 +342,7 @@ class MainWindow(QMainWindow):
         lm.addAction(self._act("&Update project blocks from library...", self.on_update_from_library))
         lm.addAction(self._act("&Reload library", self.on_reload_library))
         lm.addAction(self._act("&Header styles...", self.on_header_styles))
+        lm.addAction(self._act("&Profiles...", self.on_profiles))
         lm.addSeparator()
         lm.addAction(self._act("Library &folder...", self.on_choose_library))
         lm.addAction(self._act("Use the &default library folder", self.on_default_library))
@@ -522,6 +523,16 @@ class MainWindow(QMainWindow):
         after = sc.capture_layer_state()
         sc.undo.push(LayerStateCmd(sc, before, after))
         self.view.setFocus()
+
+    def on_profiles(self):
+        """Profile families: part-number lists, link and footprint (the .electro_profiles.ini file)."""
+        from .profiledlg import ProfilesDialog
+        from .. import profiles
+        dlg = ProfilesDialog(self, list(self.project.blocks))
+        if dlg.exec():
+            if not profiles.write_all(dlg.result_profiles()):
+                QMessageBox.warning(self, "Profiles", "The profiles file could not be written.")
+            self._refresh_all()
 
     def on_header_styles(self):
         """Header styles: how a part's label text looks. Parts name one in Part properties."""

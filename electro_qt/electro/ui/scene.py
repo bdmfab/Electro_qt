@@ -1474,12 +1474,16 @@ class EditorScene(QGraphicsScene):
             return
         pr = profs[name]
         mods = []
+        blk_of = lambda r: self.project.blocks.get(r.block)
         for r in refs:
             props = dict(r.props)
             props["profile"] = name
-            for key, val in (("manufacturer", pr["manufacturer"]), ("part_number", pr["part_number"]), ("hyperlink", pr["hyperlink"])):
+            for key, val in (("manufacturer", pr["manufacturer"]), ("hyperlink", pr["hyperlink"])):
                 if val:
                     props[key] = val
+            have = props.get("part_number", getattr(blk_of(r), "part_number", ""))
+            if len(pr["parts"]) == 1 or (not have and pr["parts"]):   # a family keeps each part's own number
+                props["part_number"] = pr["parts"][0]
             mods.append((r, {"props": props}))
         self.undo.push(EditCmd(self, "Apply profile", modify=mods))
         self.panel_placed.emit()

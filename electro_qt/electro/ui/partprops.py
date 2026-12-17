@@ -2,7 +2,7 @@
 
 The Type decides which fields show:
   On back plate      everything, incl. profile + to-scale footprint
-  Not on back plate  everything except profile / footprint (still in the BOM)
+  Not on back plate  everything except the footprint (still in the BOM); a profile then only keeps part numbers + link
   Off-page connector name, folder, tag prefix, tag, cross-reference
   Exclude from BOM   name, folder, wire numbering, description, tag (not in the BOM, not on the layout)
 
@@ -13,7 +13,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLineEdit, QSpinBox, QComboBox, QCheckBox,
                                QDialogButtonBox, QLabel, QDoubleSpinBox, QWidget, QTableWidget, QTableWidgetItem,
                                QPushButton, QHeaderView, QScrollArea, QFormLayout)
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from .. import blocks as bk
 from .. import panel as pn
 from .. import profiles as pf
@@ -24,10 +24,36 @@ TYPES = (("On back plate", "plate"), ("Not on back plate", "off"), ("Off-page co
 ALL = {"name", "type", "folder", "prefix", "poles", "inc", "rule", "desc", "tag", "xref", "profile", "mfr", "part",
        "link", "fp", "pos", "hdr", "origin", "terms"}
 SHOW = {"plate": ALL,
-        "off": ALL - {"profile", "fp"},
+        "off": ALL - {"fp"},
         "conn": {"name", "type", "folder", "prefix", "tag", "xref", "pos", "hdr", "origin", "terms"},
         "xbom": {"name", "type", "folder", "prefix", "poles", "inc", "rule", "desc", "tag", "pos", "hdr", "origin", "terms"}}
 LINES = (("description", "desc"), ("part_label", "part"), ("tag", "tag"), ("xref", "xref"))
+
+
+class PartBox(QComboBox):
+    """Editable part-number box: a drop-down of the profile's part numbers that can still be typed or pasted into."""
+    editingFinished = Signal()
+
+    def __init__(self, text=""):
+        super().__init__()
+        self.setEditable(True)
+        self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.setCurrentText(text)
+        self.lineEdit().editingFinished.connect(self.editingFinished)
+        self.activated.connect(lambda _i: self.editingFinished.emit())
+
+    def text(self):
+        return self.currentText()
+
+    def setText(self, t):
+        self.setCurrentText(t)
+
+    def set_choices(self, items):
+        cur = self.currentText()
+        self.blockSignals(True)
+        self.clear(); self.addItems(items)
+        self.setCurrentText(cur)
+        self.blockSignals(False)
 
 
 def type_of(b):
@@ -124,8 +150,8 @@ class PartPropertiesDialog(QDialog):
         self.bname = b.name if b else ""
         self.mine = pf.for_block(self.profs, self.bname)      # only this block's profiles are offered
         self.profile = QComboBox()
-        self.profile.setToolTip("Profiles of this block (" + pf.FILE + "). Pick one, or paste a part number below.")
-        self.profile.addItem("(new profile)", "")
+        self.profile.setToolTip("Profiles of this block (" + pf.FILE + "). Pick one, press New... to make one, or paste a part number below.")
+        self.profile.addItem("(none)", "")
         for name in sorted(self.mine):
             self.profile.addItem(name, name)
         cur = p.get("profile", "")
@@ -134,15 +160,21 @@ class PartPropertiesDialog(QDialog):
         self.profile.setCurrentIndex(max(0, self.profile.findData(cur)))
         self._busy = False
         self.profile.currentIndexChanged.connect(self._profile_picked)    # any change: mouse, keyboard, wheel
-        self._row("profile", "Profile", self.profile)
+        newp = QPushButton("New...")
+        newp.setToolTip("Make a new profile (family) for this block from the values below")
+        newp.clicked.connect(self._new_profile)
+        self._row("profile", "Profile", self.profile, newp)
         self.mfr = QLineEdit(mf0)
         self._row("mfr", "Manufacturer", self.mfr)
-        self.part = QLineEdit(pn0)
+        self.part = PartBox(pn0)
+        self.part.setToolTip("Part numbers of the selected profile: pick one, or type / paste another. "
+                             "A new one is added to the profile's list on OK.")
         self._row("part", "Part number", self.part, self.show["part_label"])
         self.link = QLineEdit(hl0)
         self.link.setPlaceholderText("Paste the product page / datasheet link")
         self._row("link", "Hyperlink", self.link)
         self._last = (self.mfr.text(), self.part.text(), self.link.text())
+        self._fill_parts()
 
         # ---- footprint (to scale)
         self.fpbox = QWidget(); fl = QVBoxLayout(self.fpbox); fl.setContentsMargins(0, 0, 0, 0)
@@ -288,7 +320,37 @@ class PartPropertiesDialog(QDialog):
             self.fp[key].setValue(prof[nm] * k)
         self.cl.setValue(prof["rail_cl"] * k)
         self.mount.setCurrentIndex(max(0, self.mount.findData(prof["mounting"])))
-        self.mfr.setText(prof["manufacturer"]); self.part.setText(prof["part_number"]); self.link.setText(prof["hyperlink"])
+        self.mfr.setText(prof["manufacturer"]); self.link.setText(prof["hyperlink"])
+        cur = self.part.text().strip()
+        if not cur and len(prof["parts"]) == 1:              # a family leaves the part number to be picked
+            self.part.setText(prof["parts"][0])
+        self._fill_parts()
+
+    def _new_profile(self):
+        """Explicit new profile: ask for its name; it takes the manufacturer / link shown and is written on OK."""
+        from PySide6.QtWidgets import QInputDialog, QMessageBox
+        name, ok = QInputDialog.getText(self, "New profile", "Profile name (e.g. the family: GMCBU-2B):")
+        name = name.strip().replace("]", ")") if ok else ""
+        if not name:
+            return
+        if name in self.profs:
+            QMessageBox.warning(self, "New profile", f"There is already a profile called {name}.")
+            return
+        prof = {"block": self.bname, "manufacturer": self.mfr.text().strip(), "part_number": "", "parts": [],
+                "hyperlink": self.link.text().strip(), "width": 0.0, "height": 0.0, "depth": 0.0,
+                "mounting": "rail", "rail_cl": 0.0}
+        self.profs[name] = prof
+        self.mine[name] = prof
+        self.profile.addItem(name, name)
+        self._set_profile(self.profile.findData(name))
+        self._fill_parts()
+        self._note()
+
+    def _fill_parts(self):
+        """The part-number drop-down: the selected profile's list, or every part number of this block's profiles."""
+        prof = self.mine.get(self.profile.currentData() or "")
+        items = prof["parts"] if prof else sorted({x for q in self.mine.values() for x in q["parts"]}, key=str.lower)
+        self.part.set_choices(items)
 
     def _set_profile(self, idx):
         self._busy = True
@@ -302,7 +364,9 @@ class PartPropertiesDialog(QDialog):
             return
         name = self.profile.currentData()
         if name:
-            self._apply_profile(name)          # manufacturer, part number, hyperlink and footprint of the profile
+            self._apply_profile(name)          # manufacturer, hyperlink and footprint of the profile
+        else:
+            self._fill_parts()
         self._last = (self.mfr.text(), self.part.text(), self.link.text())
         self._note()
 
@@ -320,13 +384,21 @@ class PartPropertiesDialog(QDialog):
             if keep and not self.mine[name]["hyperlink"]:
                 self.link.setText(keep)
         else:
-            self._set_profile(0)
+            cur = self.mine.get(self.profile.currentData() or "")
+            if not (cur and pf._norm(cur["manufacturer"]) == pf._norm(self.mfr.text())):
+                self._set_profile(0)                # a different manufacturer: not this family
+            # else: a new part number for the selected family: added to its list on OK
+        self._fill_parts()
         self._note()
 
     def _note(self):
         name = self.profile.currentData()
+        cur, pn_ = self.mine.get(name or ""), self.part.text().strip()
+        if cur and pn_ and pf._norm(pn_) not in [pf._norm(x) for x in cur["parts"]]:
+            self.note.setText(f"Profile \"{name}\": part number {pn_} is added to its list on OK.")
+            return
         self.note.setText(f"Profile \"{name}\": changes are saved back to it on OK." if name else
-                          "New profile: saved to " + pf.FILE + " on OK (needs a manufacturer or part number).")
+                          "No profile: the footprint stays on this part. Press New... to make a profile.")
 
     def _fp_units(self):
         k = self.fp_unit.currentData()
@@ -396,7 +468,7 @@ class PartPropertiesDialog(QDialog):
 
     def part_result(self):
         """-> (tag, props) of the placed part. For type On back plate the footprint profile is created or
-        updated (auto-saved); with no manufacturer or part number it is kept on the part itself."""
+        updated (auto-saved) only when one is selected (New... makes one); otherwise the footprint stays on the part."""
         b, old = self.block, self.ref.props
         keep = {k: v for k, v in old.items()
                 if k not in ("description", "part_number", "manufacturer", "hyperlink", "hide", "tag_mode", "tag_link",
@@ -406,21 +478,19 @@ class PartPropertiesDialog(QDialog):
                                      ("manufacturer", self.mfr, b.manufacturer), ("hyperlink", self.link, b.hyperlink)):
             if widget.text().strip() != default:
                 keep[key] = widget.text().strip()
-        if self.type.currentData() == "plate":
+        sec = self.profile.currentData() or None             # a profile is only used or written when one is selected
+        t = self.type.currentData()
+        if t in ("off", "plate") and sec:
+            w, h, d, mounting, cl = self.footprint() if t == "plate" else (0, 0, 0, "rail", 0)
+            sized = t == "plate" and w > 0 and h > 0          # no size entered: the profile keeps its own size
+            _, name = pf.save(self.mfr.text(), self.part.text(), self.link.text(), w, h, d, mounting, cl,
+                              section=sec, return_name=True, block=self.bname, keep_size=not sized)
+            if name:
+                keep["profile"] = name
+        elif t == "plate":
             w, h, d, mounting, cl = self.footprint()
             if w > 0 and h > 0:
-                if self.mfr.text().strip() or self.part.text().strip():
-                    sec = self.profile.currentData() or None
-                    cur = self.mine.get(sec) if sec else None
-                    if cur and (pf._norm(cur["part_number"]), pf._norm(cur["manufacturer"])) != \
-                            (pf._norm(self.part.text()), pf._norm(self.mfr.text())):
-                        sec = None                      # a different part number / manufacturer is a new profile
-                    _, name = pf.save(self.mfr.text(), self.part.text(), self.link.text(), w, h, d, mounting, cl,
-                                      section=sec, return_name=True, block=self.bname)
-                    if name:
-                        keep["profile"] = name
-                else:
-                    keep.update(fp_w=f"{w:g}", fp_h=f"{h:g}", fp_d=f"{d:g}", fp_mount=mounting, fp_cl=f"{cl:g}")
+                keep.update(fp_w=f"{w:g}", fp_h=f"{h:g}", fp_d=f"{d:g}", fp_mount=mounting, fp_cl=f"{cl:g}")
         lines_after = set(self.values()["labels"])
         hide = [k for k, _ in LINES if k in lines_after and not self.show[k].isChecked()]
         if hide:
