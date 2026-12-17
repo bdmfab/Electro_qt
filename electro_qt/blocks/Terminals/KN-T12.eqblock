@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<block name="KN-T12" description="SLTB" part_number="" tag_prefix="TB" hyperlink="" manufacturer="" increment="0" connector="0" exclude_bom="0" fp_w="0.2" fp_h="1.74" fp_d="1.67" mount="rail" rail_cl="0.0" prefix_rule="" poles="1" label_pos="above" folder="Terminals" terminal_text_editable="0">
+<block name="KN-T12" description="Single Level Terminal Block" part_number="KN-T12" tag_prefix="TB" hyperlink="" manufacturer="Automation Direct" increment="0" connector="0" exclude_bom="0" fp_w="0.2" fp_h="1.74" fp_d="1.67" mount="rail" rail_cl="0.0" prefix_rule="" poles="1" label_pos="above" folder="Terminals" terminal_text_editable="0">
   <blocklayer name="0" color="7" kind="graphics" numbered="0" scheme="" linetype="continuous" lineweight="0.0" phase="" />
   <entities>
     <line x1="-0.1" y1="-0.87" x2="0.1" y2="-0.87" id="7c246ad3-eb18-453b-86db-3af1e1f33420" layer="0" />
