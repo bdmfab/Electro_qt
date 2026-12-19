@@ -9,12 +9,13 @@ from PySide6.QtWidgets import (QDialog, QHBoxLayout, QVBoxLayout, QFormLayout, Q
                                QPushButton, QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QCheckBox,
                                QDialogButtonBox, QMessageBox)
 from .. import model as m
-from .. import wires
+from .. import wires, wiretypes
 from .items import PALETTE, aci_color, LINEWEIGHTS
 from .layers import PRESETS, LINETYPES
 from .schemedlg import SchemeDialog
 
 MAXW = 4
+UNITS = ["", "AWG", "MCM", "IEC", "mm²"]
 
 
 def _swatch(n):
@@ -25,7 +26,8 @@ class WiresDialog(QDialog):
     def __init__(self, parent, presets, layers, schemes=None, rules=(), used_layers=()):
         super().__init__(parent)
         self.setWindowTitle("Wires")
-        self.resize(820, 470)
+        self.resize(1240, 500)
+        self.wire_types = wiretypes.load()
         self.layers_now = layers
         self.schemes = dict(schemes or {})
         self.rules = list(rules)
@@ -33,7 +35,9 @@ class WiresDialog(QDialog):
         self.entries, self.origs = [], []
         for p in presets.values():
             self.entries.append(m.MultilinePreset(p.name, list(p.layers), p.spacing, list(p.colors), list(p.labels),
-                                                  p.scheme, list(p.linetypes), list(p.weights), list(p.numbered)))
+                                                  p.scheme, list(p.linetypes), list(p.weights), list(p.numbered),
+                                                  list(p.sizes), list(p.size_units), list(p.types),
+                                                  list(p.show_sizes), list(p.show_types)))
             self.origs.append(list(p.layers))
         self._row, self._loading, self._prev = -1, False, 0
         self.items = []
@@ -60,9 +64,11 @@ class WiresDialog(QDialog):
         form.addRow(self.spacing_row_label, self.spacing)
 
         grid = QGridLayout()
-        for c, t in enumerate(("", "Label", "Layer", "Color", "Line type", "Weight", "Number")):
+        for c, t in enumerate(("", "Label", "Layer", "Color", "Line type", "Weight", "Number", "Default size", "Unit", "Default type",
+                               "Show size", "Show type")):
             grid.addWidget(QLabel(t), 0, c)
         self.rowlabels, self.labels, self.lays, self.colors, self.types, self.weights, self.nums = ([] for _ in range(7))
+        self.sizes, self.units, self.wtypes, self.show_sz, self.show_ty = ([] for _ in range(5))
         for i in range(MAXW):
             rl = QLabel("Top / left wire" if i == 0 else f"Wire {i + 1}")
             lab = QLineEdit(); lab.setMaximumWidth(60)
@@ -75,20 +81,29 @@ class WiresDialog(QDialog):
             for w in LINEWEIGHTS:
                 wt.addItem("Default" if w == 0 else f"{w:.2f} mm", w)
             num = QCheckBox()
-            for c, w in enumerate((rl, lab, lay, col, typ, wt, num)):
+            sz = QLineEdit(); sz.setMaximumWidth(110); sz.setPlaceholderText("any text")
+            un = QComboBox(); un.addItems(UNITS); un.setMaximumWidth(80)
+            wty = QComboBox(); wty.setEditable(True); wty.setMaximumWidth(120)
+            wty.addItems(self.wire_types); wty.setCurrentText("")
+            ssz, sty = QCheckBox(), QCheckBox()
+            ssz.setToolTip("Print the size under the wire"); sty.setToolTip("Print the type under the wire")
+            for c, w in enumerate((rl, lab, lay, col, typ, wt, num, sz, un, wty, ssz, sty)):
                 grid.addWidget(w, i + 1, c)
             for lst, w in zip((self.rowlabels, self.labels, self.lays, self.colors, self.types, self.weights,
-                               self.nums), (rl, lab, lay, col, typ, wt, num)):
+                               self.nums, self.sizes, self.units, self.wtypes, self.show_sz, self.show_ty),
+                              (rl, lab, lay, col, typ, wt, num, sz, un, wty, ssz, sty)):
                 lst.append(w)
         autoname = QPushButton("Name layers from the set name")
         autoname.setToolTip('e.g. set "480 VAC" + label L1 -> layer "480 VAC L1"')
         autoname.clicked.connect(self.on_autoname)
+        forget = QPushButton("Remove a wire type from the list...")
+        forget.clicked.connect(self.on_forget_type)
         note = QLabel("The wire layers are made and kept up to date here (they are not in the Layers dialog). "
                       "Quantity applies to the AC schemes; a DC scheme draws one wire. Renaming a layer renames it "
                       "everywhere in the drawing.")
         note.setWordWrap(True)
         right = QVBoxLayout(); right.addLayout(form); right.addLayout(grid)
-        right.addWidget(autoname); right.addWidget(note); right.addStretch()
+        right.addWidget(autoname); right.addWidget(forget); right.addWidget(note); right.addStretch()
 
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
@@ -145,7 +160,8 @@ class WiresDialog(QDialog):
         for i in range(MAXW):
             on = i < n
             for w in (self.labels[i], self.lays[i], self.colors[i], self.types[i], self.weights[i], self.nums[i],
-                      self.rowlabels[i]):
+                      self.rowlabels[i], self.sizes[i], self.units[i], self.wtypes[i], self.show_sz[i],
+                      self.show_ty[i]):
                 w.setEnabled(on)
                 w.setVisible(on)
 
@@ -162,8 +178,10 @@ class WiresDialog(QDialog):
         """What to show for wire i: the real layer when it exists (it is the truth), else the set's values."""
         lay = self.layers_now.get(orig[i]) if i < len(orig) else None
         if lay is not None:
-            return lay.color, lay.linetype, lay.lineweight, lay.numbered
-        return p.colors[i], p.linetypes[i], p.weights[i], p.numbered[i]
+            return (lay.color, lay.linetype, lay.lineweight, lay.numbered, lay.wire_size, lay.size_unit, lay.wire_type,
+                    lay.show_size, lay.show_type)
+        return (p.colors[i], p.linetypes[i], p.weights[i], p.numbered[i], p.sizes[i], p.size_units[i], p.types[i],
+                p.show_sizes[i], p.show_types[i])
 
     def _row_changed(self, row):
         if self._loading:
@@ -185,7 +203,8 @@ class WiresDialog(QDialog):
             has = i < len(p.layers)
             self.labels[i].setText(p.labels[i] if has else "")
             self.lays[i].setText(p.layers[i] if has else "")
-            col, typ, wt, num = self._wire_attrs(p, orig, i) if has else (7, "continuous", 0.0, True)
+            col, typ, wt, num, sz, un, wty, ssz, sty = (self._wire_attrs(p, orig, i) if has else
+                                                        (7, "continuous", 0.0, True, "", "", "", False, False))
             self.colors[i].setCurrentIndex(max(0, self.colors[i].findData(col)))
             self.types[i].setCurrentText(typ if typ in LINETYPES else "continuous")
             wi = self.weights[i].findData(wt)
@@ -193,6 +212,10 @@ class WiresDialog(QDialog):
                 self.weights[i].addItem(f"{wt:.2f} mm", wt); wi = self.weights[i].count() - 1
             self.weights[i].setCurrentIndex(wi)
             self.nums[i].setChecked(bool(num))
+            self.sizes[i].setText(sz)
+            self.units[i].setCurrentIndex(max(0, self.units[i].findText(un)))
+            self.wtypes[i].setCurrentText(wty)
+            self.show_sz[i].setChecked(bool(ssz)); self.show_ty[i].setChecked(bool(sty))
         self._loading = False
         self._enable_rows(len(p.layers))
 
@@ -223,7 +246,10 @@ class WiresDialog(QDialog):
         self.entries[r] = m.MultilinePreset(
             name, names, self.spacing.value() if n > 1 else 0.0, [int(self.colors[i].currentData()) for i in range(n)],
             labels, pat, [self.types[i].currentText() for i in range(n)],
-            [float(self.weights[i].currentData()) for i in range(n)], [self.nums[i].isChecked() for i in range(n)])
+            [float(self.weights[i].currentData()) for i in range(n)], [self.nums[i].isChecked() for i in range(n)],
+            [self.sizes[i].text().strip() for i in range(n)], [self.units[i].currentText() for i in range(n)],
+            [self.wtypes[i].currentText().strip() for i in range(n)], [self.show_sz[i].isChecked() for i in range(n)],
+            [self.show_ty[i].isChecked() for i in range(n)])
         self.origs[r] = orig
         me = self.entries[r]
         for i, p in enumerate(self.entries):                 # sets may share a layer: keep its look the same
@@ -232,12 +258,24 @@ class WiresDialog(QDialog):
             for j, nm in enumerate(p.layers):
                 if nm in me.layers:
                     k = me.layers.index(nm)
-                    p.colors[j], p.linetypes[j], p.weights[j], p.numbered[j] = (
-                        me.colors[k], me.linetypes[k], me.weights[k], me.numbered[k])
+                    for a in ("colors", "linetypes", "weights", "numbered", "sizes", "size_units", "types",
+                              "show_sizes", "show_types"):
+                        getattr(p, a)[j] = getattr(me, a)[k]
         item = self.list.item(r)
         if item is not None:
             item.setText(name)
         return True
+
+    def on_forget_type(self):
+        from PySide6.QtWidgets import QInputDialog
+        name, ok = QInputDialog.getItem(self, "Wire types", "Remove from the list (used wires keep their text):",
+                                        wiretypes.load(), 0, False)
+        if ok and name:
+            wiretypes.remove(name)
+            self.wire_types = wiretypes.load()
+            for cb in self.wtypes:
+                cur = cb.currentText()
+                cb.clear(); cb.addItems(self.wire_types); cb.setCurrentText(cur)
 
     def on_autoname(self):
         name = self.name.text().strip()
@@ -272,6 +310,7 @@ class WiresDialog(QDialog):
 
     def accept(self):
         if self._commit():
+            wiretypes.add([t for p in self.entries for t in p.types])      # a typed new type joins the list
             super().accept()
 
     def result_presets(self):

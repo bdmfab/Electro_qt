@@ -80,8 +80,20 @@ class LibraryStore:
         ET.ElementTree(el).write(tmp, encoding="utf-8", xml_declaration=True)
         os.replace(tmp, path)
 
+    before_write = None          # called before / after every change to the folder (script events in the UI)
+    after_write = None
+
+    def _pre(self):
+        if self.before_write:
+            self.before_write()
+
+    def _post(self):
+        if self.after_write:
+            self.after_write()
+
     def save_block(self, b: m.BlockDef) -> Path:
         """Write (or move, if its folder changed) the block's file."""
+        self._pre()
         d = self._dir(b.folder)
         d.mkdir(parents=True, exist_ok=True)
         path = d / (safe_name(b.name) + EXT)
@@ -91,6 +103,7 @@ class LibraryStore:
             old.unlink()
         self.blocks[b.name], self.paths[b.name] = b, path
         self._note_folder(b.folder)
+        self._post()
         return path
 
     def _note_folder(self, folder: str):
@@ -102,10 +115,12 @@ class LibraryStore:
         self.folders.sort()
 
     def delete_block(self, name: str):
+        self._pre()
         p = self.paths.pop(name, None)
         self.blocks.pop(name, None)
         if p is not None and p.exists():
             p.unlink()
+        self._post()
 
     def copy_block(self, src: str, new_name: str, folder: str = "") -> m.BlockDef:
         if new_name in self.blocks:
@@ -119,21 +134,26 @@ class LibraryStore:
         return b
 
     def new_folder(self, path: str):
+        self._pre()
         self._dir(path).mkdir(parents=True, exist_ok=True)
         self._note_folder(path)
+        self._post()
 
     def rename_folder(self, old: str, new: str):
         src, dst = self._dir(old), self._dir(new)
         if dst.exists():
             raise ValueError("a folder with that name already exists")
         dst.parent.mkdir(parents=True, exist_ok=True)
+        self._pre()
         os.rename(src, dst)
         self.reload()
+        self._post()
 
     def delete_folder(self, path: str) -> int:
         """Remove a folder; its blocks (and sub-folders) move up one level."""
         src = self._dir(path)
         parent = src.parent
+        self._pre()
         n = 0
         for item in sorted(src.iterdir()):
             target = parent / item.name
@@ -143,6 +163,7 @@ class LibraryStore:
             n += item.suffix.lower() == EXT
         src.rmdir()
         self.reload()
+        self._post()
         return n
 
     def unique_name(self, name: str, also=()) -> str:

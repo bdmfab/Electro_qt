@@ -465,3 +465,28 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 
 ## 0.29.2 - BOM hyperlink
 - The BOM Hyperlink column used the block's default link only, so a link set on the placed part (Part properties) never appeared. It now uses the part's own link, falling back to the block's. Long links are written in full.
+
+## 0.29.3 - Profile (none) sticks
+- Choosing **(none)** as a part's profile is remembered (`profile = (none)` on the part). Before, the part's manufacturer / part number matched a profile again the next time the dialog or the layout looked, so (none) could not be kept.
+
+## 0.30.0 - Wire size and type
+- Each wire in a wire set has **Size** (free text) + **Unit** (blank | AWG | MCM | IEC | mm²) and **Type** (editable drop-down; MTW, THHN, UL1007, UL1015, UL3173 plus any you type), with independent **Show size** / **Show type** ticks. They are stored on the wire's layer (`Layer.wire_size/size_unit/wire_type/show_size/show_type`) and in the set (`MultilinePreset.sizes/size_units/types/show_sizes/show_types`), saved in the project; layers shared by two sets are kept in step.
+- Displayed on one line (`18 AWG  THHN`), 70% of the number height, opposite the number (below a horizontal wire, right of a vertical one), also for un-numbered wires (`numbering.net_notes`). DXF export includes it (layer WIRE_NUMBERS).
+- The type list is global (`.electro_wire_types.txt` next to the profiles file; `wiretypes.py`); typing a new type in the Wires dialog adds it on OK; "Remove a wire type from the list..." deletes one.
+- Wire list export: new **Size** and **Type** columns.
+- Qt-free logic and file round trip tested; the dialog columns and the on-sheet text are untested in the sandbox.
+
+## 0.31.0 - Scripts on events, Export All
+- **File > Scripts...** (`electro/hooks.py`, `ui/hooksui.py`, `ui/scriptsdlg.py`): a Python script to run pre and/or post Startup, Shutdown, Number wires, Library save (block library folder), Profiles save. Run as `python script.py EVENT PHASE PROJECT`, environment ELECTRO_EVENT / PHASE / PROJECT / LIBRARY / PROFILES / VERSION, working folder = the script's, output captured to a session log. Settings in QSettings (machine), JSON; interpreter and time limit configurable (packaged app has no usable Python of its own).
+- Startup pre runs before the window and the library are created; Startup post after the window shows. Number wires saves the project before its pre and post script; failing pre cancels the numbering. Shutdown pre failure asks "Close anyway?". Library / profiles saves: `LibraryStore.before_write/after_write` and `profiles.before_write/after_write` hooks, one pre before the first write of a burst and one post 1 s after the last (flushed at shutdown); failing pre only warns there.
+- **File > Export > All**: wire list, wire labels, BOM, PDF (all), DXF (all), in menu order, each as chosen by hand.
+- Tested: the script runner (args, environment, failing / timing-out / missing scripts, config). The dialog, event wiring and Export All are untested in the sandbox.
+
+## 0.31.1 - Startup script result shown
+- The Startup pre script runs before the window exists, so its result was not shown anywhere. It is now in the Scripts log and the last line of its output is shown in the status bar for 15 s.
+
+## 0.32.0 - Size / type per wire
+- `Line.wsize/wunit/wtype`: a wire's own size, unit and type (blank = the wire layer's default, which the Wires dialog columns now call "Default size / type"). Right-click a wire > **Wire size / type...**, or the same fields in the **Wire number...** dialog; applies to the whole net (all selected wires' nets) and is kept by Trim.
+- `numbering._resolve / wire_overrides / net_override`: a wire is a net, or the nets a connector group joins across sheets; any piece with an override sets it for the whole wire; clashing pieces give an Update-wire-numbers warning. The on-sheet text and wire list use the effective values; other sheets' labels are redrawn after an edit (not after undo / redo of it on another sheet).
+- Wire list (`reports.wire_list(grouped=True)`): sorted by size, then type, with a Subtotal row per group (wires, drawn length) and a Total row; new column **Size/Type from** (layer / wire). Wire labels are unchanged. Export result window counts wires only.
+- Tested (Qt-free): effective values, overrides, clash warning, save/load, grouped wire list. The dialogs and right-click entry are untested in the sandbox.

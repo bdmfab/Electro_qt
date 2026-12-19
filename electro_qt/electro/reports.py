@@ -5,9 +5,10 @@ import math
 from . import model as m
 from . import blocks as bk
 from . import numbering as nb
+from . import wires
 from .geometry import leaves
 
-WIRE_HEADER = ["Wire", "Layer", "Page", "Zone", "From", "To", "Other connections", "Length (in)", "Number mode"]
+WIRE_HEADER = ["Wire", "Layer", "Page", "Zone", "From", "To", "Other connections", "Length (in)", "Number mode", "Size", "Type", "Size/Type from"]
 LABEL_HEADER = ["LabelText"]
 BOM_BASE = ["Item", "Qty", "Part number", "Manufacturer", "Description", "Block", "Tags", "Hyperlink"]
 
@@ -32,6 +33,7 @@ def _terminals(project, sheet, nets):
 def _net_rows(project):
     """One dict per numbered net on every sheet, pages in order."""
     rows = []
+    ov = nb.wire_overrides(project)
     for pg in sorted(project.sheets):
         sh = project.sheets[pg]
         nets = nb.build_nets(project, sh)
@@ -42,17 +44,45 @@ def _net_rows(project):
                 continue
             rows.append({"wire": nums[0].value, "mode": nums[0].mode, "layer": n.layer, "page": pg,
                          "zone": bk.zone_text(sh, *n.anchor), "terms": terms[n.index], "anchor": n.anchor,
+                         "size": wires.effective(project.layers[n.layer], nb.net_override(n, ov))[0]
+                         if n.layer in project.layers else "",
+                         "type": wires.effective(project.layers[n.layer], nb.net_override(n, ov))[1]
+                         if n.layer in project.layers else "",
+                         "from": "wire" if any(nb.net_override(n, ov)) else "layer",
                          "length": sum(math.hypot(l.x2 - l.x1, l.y2 - l.y1) for l in n.lines)})
     rows.sort(key=lambda r: (r["page"], r["zone"], r["wire"]))
     return rows
 
 
-def wire_list(project):
-    out = []
-    for r in _net_rows(project):
+SUBTOTAL, TOTAL = "Subtotal", "Total"
+
+
+def wire_list(project, grouped=True):
+    """One row per wire. grouped: sorted by size, then type, then sheet, with a Subtotal row (wires, length) after
+    each size / type and a Total row at the end."""
+    rows = _net_rows(project)
+    if grouped:
+        rows.sort(key=lambda r: (r["size"] == "", r["size"].lower(), r["type"] == "", r["type"].lower(), r["page"],
+                                 r["zone"], r["wire"]))
+    out, group, key = [], [], None
+
+    def flush():
+        if group:
+            n, ln = len(group), sum(r["length"] for r in group)
+            label = "  ".join(x for x in key if x) or "(no size / type)"
+            out.append([SUBTOTAL, label, "", "", f"{n} wire(s)", "", "", f"{ln:.2f}", "", key[0], key[1], ""])
+    for r in rows:
+        k = (r["size"], r["type"])
+        if grouped and k != key:
+            flush(); group.clear(); key = k
+        group.append(r)
         t = r["terms"]
         out.append([r["wire"], r["layer"], f"{r['page']:02d}", r["zone"], t[0] if t else "",
-                    t[1] if len(t) > 1 else "", " ; ".join(t[2:]), f"{r['length']:.2f}", r["mode"]])
+                    t[1] if len(t) > 1 else "", " ; ".join(t[2:]), f"{r['length']:.2f}", r["mode"], r["size"], r["type"],
+                    r["from"]])
+    if grouped and rows:
+        flush()
+        out.append([TOTAL, "", "", "", f"{len(rows)} wire(s)", "", "", f"{sum(r['length'] for r in rows):.2f}", "", "", "", ""])
     return out
 
 

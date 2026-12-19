@@ -155,7 +155,9 @@ class PartPropertiesDialog(QDialog):
         for name in sorted(self.mine):
             self.profile.addItem(name, name)
         cur = p.get("profile", "")
-        if cur not in self.mine:
+        if cur == pf.NONE:
+            cur = ""                                    # the user chose (none) for this part: do not look one up
+        elif cur not in self.mine:
             cur = pf.find(self.mine, mf0, pn0, hl0)[0] or ""
         self.profile.setCurrentIndex(max(0, self.profile.findData(cur)))
         self._busy = False
@@ -487,7 +489,10 @@ class PartPropertiesDialog(QDialog):
                               section=sec, return_name=True, block=self.bname, keep_size=not sized)
             if name:
                 keep["profile"] = name
-        elif t == "plate":
+        elif t in ("off", "plate"):
+            if pf.find(self.mine, self.mfr.text(), self.part.text(), self.link.text())[0]:
+                keep["profile"] = pf.NONE               # (none) was chosen although one would match: remember it
+        if not sec and t == "plate":
             w, h, d, mounting, cl = self.footprint()
             if w > 0 and h > 0:
                 keep.update(fp_w=f"{w:g}", fp_h=f"{h:g}", fp_d=f"{d:g}", fp_mount=mounting, fp_cl=f"{cl:g}")

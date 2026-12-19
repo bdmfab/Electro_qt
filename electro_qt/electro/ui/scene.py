@@ -63,6 +63,7 @@ class EditorScene(QGraphicsScene):
         super().__init__(parent)
         self.project, self.sheet = project, sheet
         self.apply_goto = None           # set by the main window: place From / To connectors
+        self.wire_props_changed = None   # set by the main window: redraw the wire labels of every sheet
         self.scene_for_page = None       # set by the main window: page -> that sheet's scene
         self.block_edit = None          # {"name": ...} when this tab is editing a block's geometry
         self.undo = QUndoStack(self)
@@ -200,6 +201,17 @@ class EditorScene(QGraphicsScene):
             self.addItem(it)
             self._label_items.append(it)
             self._label_hits.append((it, lines))
+        for x, y, rot, text in nb.net_notes(self.project, self.sheet):       # size / type under the wire
+            t = m.Text(x, y, text, text, nb.NOTE_H, rot, m.Style("0", color=7), align="center")
+            it = build_item(t, self.layers, self._ref)
+            if it is None:
+                continue
+            it.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, False)
+            it.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, False)
+            it.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+            it.setZValue(-3)
+            self.addItem(it)
+            self._label_items.append(it)
 
     def _is_label(self, it):
         return any(it is x for x, _ in getattr(self, "_label_hits", []))
@@ -769,6 +781,7 @@ class EditorScene(QGraphicsScene):
                 acts[menu.addAction("Clear wire mark")] = self.clear_mark
         if self._selected_any_wires():
             acts[menu.addAction("Wire number...")] = self.edit_wire_number
+            acts[menu.addAction("Wire size / type...")] = self.edit_wire_size
         cx = jn.crossing_near(self.project, self.sheet, (ev.scenePos().x(), ev.scenePos().y()), 8.0 / self.view_scale)
         if cx is not None:
             if cx.connected:
@@ -1179,11 +1192,14 @@ class EditorScene(QGraphicsScene):
             if not ({l.id for l in net.lines} & mine):
                 others.append((f"{val}   (sheet {pg:02d}, zone {bk.zone_text(self.project.sheets[pg], *net.anchor)})",
                                net.lines[0].id))
-        dlg = WireNumberDialog(QApplication.activeWindow(), cur.mode, cur.value, others)
+        cur_sz, dflt = self._wire_size_context(wires)
+        dlg = WireNumberDialog(QApplication.activeWindow(), cur.mode, cur.value, others, cur_sz, dflt)
         if not dlg.exec():
             return
         mode, value, link = dlg.values()
+        sz = dlg.size_values()
         if mode == "goto":
+            self._push_wire_size(wires, sz)
             plan = nb.goto_plan(self.project, mine, link)
             if plan is None:
                 return
@@ -1195,9 +1211,47 @@ class EditorScene(QGraphicsScene):
         mods = []
         for net in nb.build_nets(self.project, self.sheet, include={w.id for w in wires}):
             if any(id(l) in ids for l in net.lines):
-                mods += [(l, {"number": m.WireNumber(mode, value)}) for l in net.lines]
+                mods += [(l, {"number": m.WireNumber(mode, value), "wsize": sz[0], "wunit": sz[1], "wtype": sz[2]})
+                         for l in net.lines]
         if mods:
             self.undo.push(EditCmd(self, "Wire number", modify=mods))
+            self._wire_props_changed()
+
+    def _wire_size_context(self, wires):
+        """((size, unit, type) of the first selected wire's own values, (default size text, default type))."""
+        from .. import wires as wr
+        ids = {w.id for w in wires}
+        for net in nb.build_nets(self.project, self.sheet, include=ids):
+            if any(l.id in ids for l in net.lines):
+                lay = self.project.layers.get(net.layer)
+                return nb.net_override(net, nb.wire_overrides(self.project)), (wr.effective(lay) if lay else ("", ""))
+        return ("", "", ""), ("", "")
+
+    def _push_wire_size(self, wires, sz):
+        ids = {w.id for w in wires}
+        mods = []
+        for net in nb.build_nets(self.project, self.sheet, include=ids):
+            if any(l.id in ids for l in net.lines):
+                mods += [(l, {"wsize": sz[0], "wunit": sz[1], "wtype": sz[2]}) for l in net.lines
+                         if (l.wsize, l.wunit, l.wtype) != sz]
+        if mods:
+            self.undo.push(EditCmd(self, "Wire size / type", modify=mods))
+            self._wire_props_changed()
+
+    def edit_wire_size(self):
+        wires = self._selected_any_wires()
+        if not wires:
+            return
+        from .numdlg import WireSizeDialog
+        cur, dflt = self._wire_size_context(wires)
+        dlg = WireSizeDialog(QApplication.activeWindow(), cur, dflt)
+        if dlg.exec():
+            self._push_wire_size(wires, dlg.values())
+
+    def _wire_props_changed(self):
+        """A wire's size / type shows on every sheet it continues on: redraw their wire labels."""
+        if self.wire_props_changed:
+            self.wire_props_changed()
 
     def set_crossing(self, c, connect):
         if connect:

@@ -326,6 +326,56 @@ def _mark_anchor(line):
     return min(((line.x1, line.y1), (line.x2, line.y2)), key=lambda p: (round(p[0], 4), -p[1]))
 
 
+def _resolve(project, nets_by_page, groups):
+    """Wire-level size / type: ({line id: (size, unit, type)}, warnings). A wire is a net, or the nets a connector
+    group joins across sheets; if any piece has its own value the whole wire uses it (blank = layer default)."""
+    if not any(l.wsize or l.wtype for ns in nets_by_page.values() for n in ns for l in n.lines):
+        return {}, []
+    unit_of = {id(n): g for g in groups for n in g}
+    seen, ov, warns = set(), {}, []
+    for pg in sorted(nets_by_page):
+        for n in nets_by_page[pg]:
+            if id(n) in seen:
+                continue
+            g = unit_of.get(id(n), [n])
+            seen.update(id(x) for x in g)
+            ls = [l for x in g for l in x.lines]
+            sizes = list(dict.fromkeys((l.wsize, l.wunit) for l in ls if l.wsize))
+            types = list(dict.fromkeys(l.wtype for l in ls if l.wtype))
+            if not sizes and not types:
+                continue
+            if len(sizes) > 1 or len(types) > 1:
+                warns.append(f"Sheet {pg:02d}: pieces of the wire near x={n.anchor[0]:.2f} have different size / type "
+                             "(the first is used for the whole wire)")
+            val = (*(sizes[0] if sizes else ("", "")), types[0] if types else "")
+            for l in ls:
+                ov[l.id] = val
+    return ov, warns
+
+
+def wire_overrides(project):
+    """{line id: (size, unit, type)} for every wire that has its own size / type ({} when none does)."""
+    pages = sorted(project.sheets)
+    if not any(isinstance(e, m.Line) and (e.wsize or e.wtype) for pg in pages for e in project.sheets[pg].entities):
+        return {}
+    nets = {}
+    for pg in pages:
+        nets[pg] = build_nets(project, project.sheets[pg])
+        for n in nets[pg]:
+            n.page = pg
+    groups = connector_groups(project, nets, [], set())
+    return _resolve(project, nets, groups)[0]
+
+
+def net_override(n, ov=None):
+    """The wire's own (size, unit, type) for a net: from the resolved map, else from its own lines."""
+    for l in n.lines:
+        if ov and l.id in ov:
+            return ov[l.id]
+    size = next(((l.wsize, l.wunit) for l in n.lines if l.wsize), ("", ""))
+    return (size[0], size[1], next((l.wtype for l in n.lines if l.wtype), ""))
+
+
 def update(project) -> Report:
     """Compute every wire number. Does not modify the project: Report.changes lists the
     new WireNumber for each line that needs one (auto lines only). Wires that continue on
@@ -343,6 +393,7 @@ def update(project) -> Report:
     sources = set()
     groups = connector_groups(project, {pg: data[pg][0] for pg in pages}, group_names, sources)
     group_of = {id(n): gi for gi, g in enumerate(groups) for n in g}
+    rep.warnings += _resolve(project, {pg: data[pg][0] for pg in pages}, groups)[1]
 
     # ---- incident counting, across sheets
     adj = {id(n): [] for pg in pages for n in data[pg][0]}
@@ -705,6 +756,33 @@ def label_spec(net: Net):
     if abs(ln.x2 - ln.x1) >= abs(ln.y2 - ln.y1):
         return mx, my + 0.05, 0.0
     return mx - 0.06, my, 90.0
+
+
+NOTE_H = 0.063                                  # 70% of the wire number text (0.09)
+
+
+def net_notes(project, sheet):
+    """[(x, y, rotation, text)]: the size / type text of every wire whose layer asks for it, on the side of the
+    wire opposite its number (below a horizontal wire, right of a vertical one)."""
+    from .wires import note_text
+    if not any(l.kind == "wire" and (l.show_size or l.show_type) for l in project.layers.values()):
+        return []
+    out = []
+    ov = wire_overrides(project)
+    shown = {e.id for e in sheet.entities if isinstance(e, m.Line) and e.style.layer in project.layers
+             and (project.layers[e.style.layer].show_size or project.layers[e.style.layer].show_type)}
+    for n in build_nets(project, sheet, include=shown):                  # un-numbered wires (PE ...) get nets too
+        lay = project.layers.get(n.layer)
+        txt = note_text(lay, net_override(n, ov)) if lay is not None else ""
+        if not txt:
+            continue
+        ln = max(n.lines, key=lambda l: math.hypot(l.x2 - l.x1, l.y2 - l.y1))
+        mx, my = (ln.x1 + ln.x2) / 2, (ln.y1 + ln.y2) / 2
+        if abs(ln.x2 - ln.x1) >= abs(ln.y2 - ln.y1):
+            out.append((mx, my - 0.05 - NOTE_H, 0.0, txt))
+        else:
+            out.append((mx + 0.06 + NOTE_H, my, 90.0, txt))
+    return out
 
 
 def net_labels(project, sheet):

@@ -361,6 +361,9 @@ class Exporter:
         for x, y, rot, text, mode in nb.net_labels(self.project, sheet):
             msp.add_text(text, dxfattribs={"layer": lay, "insert": (x, y), "height": 0.09, "rotation": rot,
                                            "halign": 1, "align_point": (x, y)})
+        for x, y, rot, text in nb.net_notes(self.project, sheet):          # wire size / type under the wire
+            msp.add_text(text, dxfattribs={"layer": lay, "insert": (x, y), "height": nb.NOTE_H, "rotation": rot,
+                                           "halign": 1, "align_point": (x, y)})
 
     def save(self, path):
         self.doc.saveas(path)

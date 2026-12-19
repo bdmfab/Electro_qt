@@ -569,7 +569,7 @@ def test_reports_wire_list_labels_bom(tmp_path):
     ref1, ref2 = m.BlockRef("PB", 3, 5, tag="PB1"), m.BlockRef("PB", 3, 2, tag="PB2", props={"part_number": "XB5"})
     sh.entities += [left, right, ref1, ref2]
     nb.apply(p, nb.update(p))
-    rows = reports.wire_list(p)
+    rows = reports.wire_list(p, grouped=False)
     assert len(rows) == 2
     assert rows[0][4] == "PB1:1" and rows[1][4] == "PB1:2" and rows[0][0] != rows[1][0]
     labels = reports.wire_labels(p)
@@ -1396,6 +1396,8 @@ def test_profile_per_placed_part_and_type(tmp_path):
     assert [pn.effective_block(p, blk, t).fp_w for t in ("KM1", "KM2", "KM3")] == [1.0, 2.0, 2.0]
     assert pn.needed_parts(p) == [("KM1", "contactor"), ("KM2", "contactor"), ("KM3", "contactor")]   # LS1 is off the plate
     assert pn.effective_block(p, field, "LS1").mount == ""
+    s.entities.append(m.BlockRef("contactor", 5, 1, 0, True, "KM5", {"manufacturer": "B", "part_number": "K2", "profile": pf.NONE}))
+    assert pn.effective_block(p, blk, "KM5").fp_w == 0.0                           # (none): no profile is looked up
     path, name = pf.save("A", "K1", "", 1.5, 3.0, 3.0, section="K1", return_name=True)
     assert name == "K1" and pn.effective_block(p, blk, "KM1").fp_w == 1.5
     pf.set_folder("")
@@ -1867,3 +1869,105 @@ def test_bom_hyperlink_is_the_parts_own(tmp_path):
                    m.BlockRef("B", 1, 0, 0, True, "X2", {"hyperlink": "http://" + "a" * 600})]
     h, rows = reports.bom(p)
     assert rows[0][1] == 2 and rows[0][7] == "http://" + "a" * 600
+
+
+def test_wire_size_and_type_per_wire(tmp_path):
+    from electro import numbering as nb, wires, wiretypes, reports, xmlio
+    p = m.Project("w")
+    sh = p.add_sheet(m.Sheet(1))
+    pre = m.MultilinePreset("DC", ["DC L", "DC PE"], 0.0, [1, 3], ["L", "PE"], "<g_incident>",
+                            sizes=["18", "Blue 14"], size_units=["AWG", ""], types=["MTW", "THHN"],
+                            show_sizes=[True, True], show_types=[True, False])
+    p.multiline_presets["DC"] = pre
+    wires.sync_layers(p)
+    assert p.layers["DC L"].wire_size == "18" and p.layers["DC L"].show_type and p.layers["DC PE"].wire_type == "THHN"
+    assert wires.note_text(p.layers["DC L"]) == "18 AWG  MTW"            # one line, size then type
+    assert wires.note_text(p.layers["DC PE"]) == "Blue 14"               # no syntax check, no unit, type not shown
+    sh.entities += [m.Line(1, 5, 3, 5, m.Style("DC L")), m.Line(1, 4, 1, 2, m.Style("DC PE"))]
+    notes = nb.net_notes(p, sh)
+    assert sorted(notes) == [(1.0 + 0.06 + nb.NOTE_H, 3.0, 90.0, "Blue 14"), (2.0, 5 - 0.05 - nb.NOTE_H, 0.0, "18 AWG  MTW")]
+    # the two wires of one set are independent: switching one off leaves the other
+    p.layers["DC L"].show_size = p.layers["DC L"].show_type = False
+    assert [n[3] for n in nb.net_notes(p, sh)] == ["Blue 14"]
+    # saved and loaded
+    f = str(tmp_path / "w.eqt")
+    xmlio.save_project(p, f)
+    q = xmlio.load_project(f)
+    assert q.layers["DC PE"].wire_type == "THHN" and q.layers["DC PE"].show_size and not q.layers["DC L"].show_size
+    assert q.multiline_presets["DC"].sizes == ["18", "Blue 14"] and q.multiline_presets["DC"].types == ["MTW", "THHN"]
+    assert q.multiline_presets["DC"].show_types == [True, False]
+    # reports carry them
+    nb.update(q)
+    assert reports.WIRE_HEADER[-3:] == ["Size", "Type", "Size/Type from"]
+    # the global list of types
+    d = str(tmp_path)
+    assert wiretypes.load(d) == wiretypes.DEFAULT
+    assert wiretypes.add(["thhn", "UL10269", " "], d) and wiretypes.load(d)[-1] == "UL10269" and len(wiretypes.load(d)) == 6
+    assert wiretypes.remove("MTW", d) and "MTW" not in wiretypes.load(d)
+
+
+def test_script_hooks(tmp_path):
+    import sys
+    from electro import hooks
+    ok = tmp_path / "ok.py"
+    ok.write_text("import os, sys\nprint(sys.argv[1:], os.environ['ELECTRO_EVENT'], os.environ['ELECTRO_PHASE'], os.environ['ELECTRO_PROJECT'])\n")
+    bad = tmp_path / "bad.py"
+    bad.write_text("import sys\nsys.stderr.write('boom')\nsys.exit(3)\n")
+    slow = tmp_path / "slow.py"
+    slow.write_text("import time\ntime.sleep(5)\n")
+    cfg = hooks.load_config(hooks.dump_config({"python": sys.executable, "timeout": 2, "events": {
+        "number_wires": {"pre": str(ok), "post": str(bad)}, "shutdown": {"pre": str(slow)},
+        "startup": {"pre": str(tmp_path / "missing.py")}}}))
+    r = hooks.run(cfg, "number_wires", "pre", project="/p/x.eqt")
+    assert r.ran and r.ok and "['number_wires', 'pre', '/p/x.eqt']" in r.output and r.output.endswith("/p/x.eqt")
+    r = hooks.run(cfg, "number_wires", "post")
+    assert r.ran and not r.ok and r.code == 3 and "boom" in r.output
+    assert "Timed out" in hooks.run(cfg, "shutdown", "pre").output
+    assert "not found" in hooks.run(cfg, "startup", "pre").output
+    r = hooks.run(cfg, "library_save", "post")                       # nothing configured: nothing runs, nothing fails
+    assert not r.ran and r.ok
+    cfg["enabled"] = False
+    assert not hooks.run(cfg, "number_wires", "pre").ran
+    assert hooks.load_config("not json")["events"] == {}
+
+
+def test_per_wire_size_type_override_and_grouped_wire_list(tmp_path):
+    from electro import numbering as nb, wires, reports, xmlio
+    p = m.Project("o")
+    sh = p.add_sheet(m.Sheet(1))
+    p.layers["W"] = m.Layer("W", 5, "wire", True, "<page><zone><incident>", wire_size="10", size_unit="AWG",
+                            wire_type="THHN", show_size=True, show_type=True)
+    a = m.Line(0, 5, 3, 5, m.Style("W")); b = m.Line(0, 3, 3, 3, m.Style("W")); c = m.Line(0, 1, 3, 1, m.Style("W"))
+    a.mark = b.mark = c.mark = "0"
+    sh.entities += [a, b, c]
+    notes = lambda: sorted(n[3] for n in nb.net_notes(p, sh))
+    assert notes() == ["10 AWG  THHN"] * 3
+    b.wsize, b.wunit = "14", "AWG"                                    # its own size, the type stays the default
+    c.wtype = "MTW"
+    assert notes() == ["10 AWG  MTW", "10 AWG  THHN", "14 AWG  THHN"]
+    assert wires.effective(p.layers["W"], None) == ("10 AWG", "THHN")
+    assert wires.effective(p.layers["W"], ("Blue 12", "", "")) == ("Blue 12", "THHN")
+    # a wire made of two pieces: the piece that has an override decides for the whole wire; clashes warn
+    a2 = m.Line(3, 5, 6, 5, m.Style("W"))
+    sh.entities.append(a2)
+    a.wsize, a.wunit = "16", "AWG"
+    assert "16 AWG  THHN" in notes() and notes().count("16 AWG  THHN") == 1
+    a2.wsize, a2.wunit = "18", "AWG"
+    assert any("different size / type" in w for w in nb.update(p).warnings)
+    a2.wsize = a2.wunit = ""
+    # saved and loaded
+    f = str(tmp_path / "o.eqt")
+    xmlio.save_project(p, f)
+    q = xmlio.load_project(f)
+    ql = [e for e in q.sheets[1].entities if isinstance(e, m.Line)]
+    key = lambda es: sorted((l.wsize, l.wunit, l.wtype) for l in es if isinstance(l, m.Line))
+    assert key(ql) == key(sh.entities) and ("14", "AWG", "") in key(ql) and ("", "", "MTW") in key(ql)
+    # wire list: grouped by size then type with subtotals and a total
+    nb.apply(p, nb.update(p))
+    rows = reports.wire_list(p)
+    assert [r[0] for r in rows if r[0] in (reports.SUBTOTAL, reports.TOTAL)] == ["Subtotal"] * 3 + ["Total"]
+    labels = [r[1] for r in rows if r[0] == reports.SUBTOTAL]
+    assert labels == ["10 AWG  MTW", "14 AWG  THHN", "16 AWG  THHN"]
+    assert rows[-1][4] == "3 wire(s)"
+    assert {r[-1] for r in rows if r[0] not in (reports.SUBTOTAL, reports.TOTAL)} == {"wire"}
+    assert [r[0] for r in reports.wire_list(p, grouped=False)] and not any(r[0] == "Subtotal" for r in reports.wire_list(p, grouped=False))

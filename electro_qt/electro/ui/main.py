@@ -29,6 +29,7 @@ from .. import xmlio
 from .. import __version__
 from .tools import TOOLS
 from .items import aci_color
+from .hooksui import HooksMixin
 
 # toolbar / panel widths (pixels): change these to taste
 LAYER_BOX_W = 210        # layer drop-down
@@ -51,7 +52,7 @@ def default_project() -> m.Project:
     return p
 
 
-class MainWindow(QMainWindow):
+class MainWindow(HooksMixin, QMainWindow):
     def __init__(self, project=None, path=None, progress=None):
         super().__init__()
         step = progress or (lambda *a, **k: None)
@@ -60,6 +61,7 @@ class MainWindow(QMainWindow):
         from ..libstore import LibraryStore
         step("Reading the block library...")
         self.store = LibraryStore(self._library_root())
+        self._init_hooks()
         self.bg_color = DEFAULT_BG
         self._extra_dirty = False                  # changes that are not on an undo stack
         self.undo_group = QUndoGroup(self)
@@ -186,6 +188,7 @@ class MainWindow(QMainWindow):
         sc.undo.indexChanged.connect(lambda _i: self._later_refresh.start())   # xrefs / parts list: after the click
         sc.panel_placed.connect(self._refresh_parts)
         sc.apply_goto = self.apply_goto
+        sc.wire_props_changed = self._redraw_wire_labels
         sc.scene_for_page = lambda pg: next((x for x in self._sheet_scenes() if x.sheet.page == pg), None)
         sc.folder_choices = list(self.store.folders)
         sc.undo.cleanChanged.connect(self._title)
@@ -258,6 +261,8 @@ class MainWindow(QMainWindow):
         fm.addSeparator()
         fm.addAction(self._act("BOM &addendum...", self.on_bom_addendum))
         ex = fm.addMenu("&Export")
+        ex.addAction(self._act("&All (in order, as below)", self.on_export_all))
+        ex.addSeparator()
         ex.addAction(self._act("&Wire list (CSV)...", lambda: self.on_export("wires")))
         ex.addAction(self._act("Wire &labels (CSV)...", lambda: self.on_export("labels")))
         ex.addAction(self._act("&Bill of materials (CSV)...", lambda: self.on_export("bom")))
@@ -268,6 +273,7 @@ class MainWindow(QMainWindow):
         ex.addAction(self._act("&DXF - all sheets (one file per tab)", lambda: self.on_export_dxf(True)))
         ex.addAction(self._act("DXF - &this sheet", lambda: self.on_export_dxf(False)))
         fm.addSeparator()
+        fm.addAction(self._act("&Scripts...", self.on_scripts))
         fm.addAction(self._act("&Quit", self.close, S.Quit))
 
         em = self.menuBar().addMenu("&Edit")
@@ -942,6 +948,7 @@ class MainWindow(QMainWindow):
         except Exception:        # noqa: BLE001
             pass
         self.store = LibraryStore(root)
+        self._hook_store()
         self._refresh_library()
         self._library_status()
 
@@ -1118,7 +1125,8 @@ class MainWindow(QMainWindow):
         elif kind == "labels":
             summary = f"Wire labels: {len(rows)} label(s) generated for {len(rows) // 2} wire(s) (two per wire)."
         else:
-            summary = f"Wire list: {len(rows)} wire(s)."
+            summary = f"Wire list: {sum(1 for r in rows if r[0] not in (reports.SUBTOTAL, reports.TOTAL))} wire(s), " \
+                      "grouped by size / type with subtotals."
         ExportResultDialog(self, f"{title} exported", [path], summary, warn).exec()
 
     def _export_target(self, kind):
@@ -1222,6 +1230,24 @@ class MainWindow(QMainWindow):
             self._title()
 
     def on_update_numbers(self):
+        """Update wire numbers, with the Number wires scripts around it (the project is saved before each)."""
+        top = not getattr(self, "_num_depth", 0)
+        self._num_depth = getattr(self, "_num_depth", 0) + 1
+        try:
+            if top:
+                if self._hooks_on("number_wires", "pre") and self.path:
+                    self.on_save()
+                if not self.run_hook("number_wires", "pre", cancel=True):
+                    return
+            self._update_numbers()
+            if top:
+                if self._hooks_on("number_wires", "post") and self.path:
+                    self.on_save()
+                self.run_hook("number_wires", "post")
+        finally:
+            self._num_depth -= 1
+
+    def _update_numbers(self):
         rep = nb.update(self.project)
         n = 0
         for sc in self._sheet_scenes():
@@ -1284,6 +1310,10 @@ class MainWindow(QMainWindow):
             if mods:
                 sc.undo.push(EditCmd(sc, "Rename gotos", modify=mods))
         self._refresh_xrefs()
+
+    def _redraw_wire_labels(self):
+        for sc in self._sheet_scenes():
+            sc.refresh_wire_labels()
 
     def apply_goto(self, pairs, numbers=None):
         """pairs = [(name, (page, Net) for the From or None, (page, Net) for the To)]: a From and a To
@@ -1905,7 +1935,14 @@ class MainWindow(QMainWindow):
             self.on_save()
 
     def closeEvent(self, ev):
+        if getattr(self, "_closing", False):
+            ev.accept(); return
+        self._flush_bursts()
+        if not self.run_hook("shutdown", "pre", cancel=True):
+            ev.ignore(); return
+        self._closing = True
         ev.accept()
+        self.run_hook("shutdown", "post")
 
 
 ICON = os.path.join(os.path.dirname(__file__), "resources", "icon.png")
@@ -1925,8 +1962,12 @@ def main(argv=None):
     from .. import prof
     if prof.ON:
         print(f"[profile] Electro_qt {__version__} (profiling on)", file=sys.stderr, flush=True)
+    from .hooksui import run_startup_pre
+    pre = run_startup_pre()                          # e.g. pull the block library from the network before it is read
     win = MainWindow()
     win.showMaximized()
+    win.note_startup_pre(pre)
+    win.run_hook("startup", "post")
     return app.exec()
 
 

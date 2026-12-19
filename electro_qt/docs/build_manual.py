@@ -198,6 +198,34 @@ def build():
       "line weight and a Number tick. The AC schemes have a quantity (1 to 4 wires drawn together); a DC scheme "
       "draws one wire. Layers are made and kept up to date from here and are named from the set "
       "(\"480 VAC L1\"). Older wire layers become one-wire sets. Pick a set in the toolbar box and press W.")
+    p("<b>Size and Type.</b> Each wire in a set also has a <b>Size</b> (any text, plus a unit: blank, AWG, MCM, IEC or "
+      "mm\u00b2; nothing is checked, so \"Blue 18\" is fine) and a <b>Type</b> (a drop-down of MTW, THHN, UL1007, UL1015, "
+      "UL3173; type a new one and it is added to the list for every project). Wires of one set can differ. "
+      "<b>Show size</b> and <b>Show type</b> are independent: tick them and the text is printed on one line "
+      "(<b>18 AWG  THHN</b>) in 70% of the wire-number height, on the side of the wire opposite its number "
+      "(below a horizontal wire), also for wires with no number such as PE. Size and Type are columns of the "
+      "wire list export.")
+    p("<b>Per wire.</b> Size and Type in the Wires dialog are the <i>default</i> for every wire on that layer. One "
+      "wire (one wire number) can have its own: right-click it &gt; <b>Wire size / type...</b>, or use the same "
+      "fields in the <b>Wire number...</b> dialog. Blank means the default. It belongs to the whole wire - every "
+      "segment, and across sheets where connectors join it - and stays with the wire when numbers change. If two "
+      "pieces of one wire disagree, Update wire numbers warns and the first is used. The wire list is grouped "
+      "by size, then type, with a <b>Subtotal</b> row (wires, drawn length) per group, a <b>Total</b> row, and a "
+      "column saying whether the size / type is the layer's default or the wire's own.")
+    h2("Scripts and Export All")
+    p("<b>File &gt; Scripts...</b> points each event at a Python script to run <b>before (pre)</b> and/or <b>after "
+      "(post)</b> it: <b>Startup</b> (pre runs before the block library is read, so it can pull it from a network "
+      "drive), <b>Shutdown</b>, <b>Number wires</b>, <b>Library save</b> (any change to the block library folder) and "
+      "<b>Profiles save</b>. A script is run as <b>python script.py EVENT PHASE PROJECT_FILE</b>; the same values, "
+      "ELECTRO_LIBRARY and ELECTRO_PROFILES are also in its environment. The settings are kept on this machine, not in "
+      "the project. Set the Python interpreter and time limit there (the packaged app has no Python of its own, so "
+      "blank means python3 / python on the PATH). Before Number wires scripts the project is saved. A failing "
+      "Number wires pre script stops the numbering; a failing Shutdown pre script asks whether to close anyway; "
+      "other failures only warn. Library and profile saves come in bursts (an import writes many files), so the pre "
+      "script runs before the first write and the post script a second after the last. The dialog also shows a "
+      "log of what ran.")
+    p("<b>File &gt; Export &gt; All</b> runs the wire list, wire labels, bill of materials, PDF (all sheets) and DXF "
+      "(all sheets) exports in that order, each exactly as if chosen from the menu.")
     h2("Editing")
     bl("<b>Copy / Cut / Paste</b> (Ctrl+C / X / V) ask for a base point; the clipboard is shared across sheets.",
        "<b>Rotate</b> (Ctrl+R, Ctrl+Shift+R, custom angle) and <b>Mirror</b> (Ctrl+M, Ctrl+Shift+M).",

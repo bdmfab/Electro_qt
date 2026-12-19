@@ -167,13 +167,16 @@ def sheet_from_xml(root: ET.Element) -> m.Sheet:
 def _layer_to_xml(parent, l: m.Layer, tag="layer"):
     return ET.SubElement(parent, tag, name=l.name, color=str(l.color), kind=l.kind,
                          numbered=_fmt(l.numbered), scheme=l.scheme,
-                         linetype=l.linetype, lineweight=_fmt(l.lineweight), phase=l.phase)
+                         linetype=l.linetype, lineweight=_fmt(l.lineweight), phase=l.phase,
+                         wire_size=l.wire_size, size_unit=l.size_unit, wire_type=l.wire_type,
+                         show_size=_fmt(l.show_size), show_type=_fmt(l.show_type))
 
 
 def _layer_from_xml(l) -> m.Layer:
     return m.Layer(l.get("name"), int(l.get("color")), l.get("kind"), l.get("numbered") == "1",
                    l.get("scheme", ""), l.get("linetype", "continuous"),
-                   float(l.get("lineweight", "0")), l.get("phase", ""))
+                   float(l.get("lineweight", "0")), l.get("phase", ""), l.get("wire_size", ""), l.get("size_unit", ""),
+                   l.get("wire_type", ""), l.get("show_size") == "1", l.get("show_type") == "1")
 
 
 def block_to_xml(b: m.BlockDef) -> ET.Element:
@@ -238,9 +241,7 @@ def save_project(p: m.Project, path) -> None:
                       name=p.name, lead_zero_suppress=_fmt(p.lead_zero_suppress))
     lay = ET.SubElement(root, "layers")
     for l in p.layers.values():
-        ET.SubElement(lay, "layer", name=l.name, color=str(l.color), kind=l.kind,
-                      numbered=_fmt(l.numbered), scheme=l.scheme,
-                      linetype=l.linetype, lineweight=_fmt(l.lineweight), phase=l.phase)
+        _layer_to_xml(lay, l)
     ET.SubElement(root, "info", **{k: str(v) for k, v in p.info.items()})
     pr = ET.SubElement(root, "prefix_rules")
     for r in p.prefix_rules:
@@ -269,9 +270,12 @@ def save_project(p: m.Project, path) -> None:
     pre = ET.SubElement(root, "multiline_presets")
     for mp in p.multiline_presets.values():
         pe = ET.SubElement(pre, "preset", name=mp.name, spacing=_fmt(mp.spacing), scheme=mp.scheme)
-        for ln, col, lab, lt, wt, nu in zip(mp.layers, mp.colors, mp.labels, mp.linetypes, mp.weights, mp.numbered):
+        for ln, col, lab, lt, wt, nu, sz, su, ty, ss, st in zip(
+                mp.layers, mp.colors, mp.labels, mp.linetypes, mp.weights, mp.numbered, mp.sizes, mp.size_units,
+                mp.types, mp.show_sizes, mp.show_types):
             ET.SubElement(pe, "layer", name=ln, color=str(col), label=lab, linetype=lt, weight=_fmt(wt),
-                          numbered="1" if nu else "0")
+                          numbered="1" if nu else "0", wire_size=sz, size_unit=su, wire_type=ty,
+                          show_size=_fmt(ss), show_type=_fmt(st))
     pages = ET.SubElement(root, "pages")
     for pg in sorted(p.sheets):
         ET.SubElement(pages, "page", number=m.page_str(pg), file=f"sheets/{pg:02d}.xml")
@@ -298,10 +302,7 @@ def load_project(path) -> m.Project:
         p = m.Project(root.get("name", ""), lead_zero_suppress=root.get("lead_zero_suppress") == "1",
                       schema_version=ver)
         for l in root.find("layers"):
-            p.layers[l.get("name")] = m.Layer(l.get("name"), int(l.get("color")),
-                                              l.get("kind"), l.get("numbered") == "1",
-                                              l.get("scheme", ""), l.get("linetype", "continuous"),
-                                              float(l.get("lineweight", "0")), l.get("phase", ""))
+            p.layers[l.get("name")] = _layer_from_xml(l)
         info = root.find("info")
         if info is not None:
             p.info = dict(info.attrib)
@@ -348,7 +349,10 @@ def load_project(path) -> m.Project:
                     [int(x.get("color", "7")) for x in ls], lab, pe.get("scheme", ""),
                     [x.get("linetype", "continuous") for x in ls], [float(x.get("weight", "0")) for x in ls],
                     [x.get("numbered") == "1" if x.get("numbered") is not None
-                     else lb.upper() not in ("PE", "GND", "G") for x, lb in zip(ls, lab)])
+                     else lb.upper() not in ("PE", "GND", "G") for x, lb in zip(ls, lab)],
+                    [x.get("wire_size", "") for x in ls], [x.get("size_unit", "") for x in ls],
+                    [x.get("wire_type", "") for x in ls], [x.get("show_size") == "1" for x in ls],
+                    [x.get("show_type") == "1" for x in ls])
         for pg in root.find("pages"):
             s = sheet_from_xml(ET.fromstring(z.read(pg.get("file"))))
             p.sheets[s.page] = s

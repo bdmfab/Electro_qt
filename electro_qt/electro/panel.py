@@ -274,7 +274,10 @@ def effective_block(project, blk, tag, profs=None, ref=None):
     if not blk.mount:                                        # type "Not on back plate": no footprint at all
         return out
     profs = profs if profs is not None else pf.load()
-    prof = profs.get(props.get("profile", "")) or pf.find(profs, mf, pnum, link, block=blk.name)[1]
+    if props.get("profile") == pf.NONE:                      # (none) chosen: the part's own footprint
+        prof = None
+    else:
+        prof = profs.get(props.get("profile", "")) or pf.find(profs, mf, pnum, link, block=blk.name)[1]
     if prof and prof["width"] > 0 and prof["height"] > 0:
         out.fp_w, out.fp_h, out.fp_d = prof["width"], prof["height"], prof["depth"]
         out.mount, out.rail_cl = prof["mounting"] if prof["mounting"] in ("rail", "plate") else "rail", prof["rail_cl"]

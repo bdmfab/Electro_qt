@@ -43,6 +43,9 @@ class Line:
     id: str = field(default_factory=new_id)
     number: Optional[WireNumber] = None     # only meaningful on wire layers
     mark: str = ""                           # 'Mark wire': numbering starts here; value = start incident
+    wsize: str = ""                          # this wire's own size / unit / type; blank = the layer's default
+    wunit: str = ""
+    wtype: str = ""
     TAG = "line"
 
 
@@ -251,6 +254,11 @@ class Layer:
     linetype: str = "continuous"
     lineweight: float = 0.0       # mm; 0 = application default
     phase: str = ""               # L1 / L2 / L3 / N / PE ... (used by wire numbering)
+    wire_size: str = ""           # wire layers: free text ("18", "Blue 18") ...
+    size_unit: str = ""           # ... and its unit: "" | AWG | MCM | IEC | mm²
+    wire_type: str = ""           # MTW, THHN, UL1007 ... (free text)
+    show_size: bool = False       # print the size / type under the wire
+    show_type: bool = False
 
     def __post_init__(self):
         if self.kind not in ("graphics", "wire"):
@@ -320,6 +328,11 @@ class MultilinePreset:
     linetypes: Optional[list] = None  # per wire
     weights: Optional[list] = None    # per wire, mm (0 = default)
     numbered: Optional[list] = None   # per wire: gets a wire number (PE usually not)
+    sizes: Optional[list] = None      # per wire: size text, unit, type, and whether each is printed on the drawing
+    size_units: Optional[list] = None
+    types: Optional[list] = None
+    show_sizes: Optional[list] = None
+    show_types: Optional[list] = None
 
     def __post_init__(self):
         n = len(self.layers)
@@ -335,8 +348,13 @@ class MultilinePreset:
             self.weights = [0.0] * n
         if self.numbered is None:
             self.numbered = [str(lb).upper() not in ("PE", "GND", "G") for lb in self.labels]
+        for attr, default in (("sizes", ""), ("size_units", ""), ("types", ""), ("show_sizes", False),
+                              ("show_types", False)):
+            if getattr(self, attr) is None:
+                setattr(self, attr, [default] * n)
         if not (len(self.labels) == len(self.colors) == len(self.linetypes) == len(self.weights)
-                == len(self.numbered) == n):
+                == len(self.numbered) == len(self.sizes) == len(self.size_units) == len(self.types)
+                == len(self.show_sizes) == len(self.show_types) == n):
             raise ValueError("labels, colors, line types, weights and numbering must match the wires")
 
 

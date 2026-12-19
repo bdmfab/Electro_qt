@@ -679,6 +679,7 @@ class TrimTool(EdgePicker, Tool):
                 (c, d) = segs[1]
                 nl = m.Line(*c, *d, m.Style(**vars(e.style)))
                 nl.number = m.WireNumber(e.number.mode, e.number.value) if e.number else None
+                nl.wsize, nl.wunit, nl.wtype = e.wsize, e.wunit, e.wtype          # the wire keeps its size / type
                 add.append(nl)
         sc.undo.push(EditCmd(sc, "Trim", modify=modify, add=add, remove=remove))
         sc.tool_done()

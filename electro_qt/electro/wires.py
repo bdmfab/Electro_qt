@@ -20,7 +20,8 @@ def layer_for(preset, i) -> m.Layer:
     """The layer wire i of the set should be."""
     num = bool(preset.numbered[i])
     return m.Layer(preset.layers[i], preset.colors[i], "wire", num, scheme_of(preset) if num else "",
-                   preset.linetypes[i], preset.weights[i], preset.labels[i])
+                   preset.linetypes[i], preset.weights[i], preset.labels[i], preset.sizes[i], preset.size_units[i],
+                   preset.types[i], bool(preset.show_sizes[i]), bool(preset.show_types[i]))
 
 
 def sync_layers(project, presets=None):
@@ -43,7 +44,8 @@ def adopt_wire_layers(project) -> int:
             key = f"{name} ({k})"; k += 1
         project.multiline_presets[key] = m.MultilinePreset(
             key, [name], 0.0, [lay.color], [lay.phase or name], lay.scheme or "", [lay.linetype],
-            [lay.lineweight], [lay.numbered])
+            [lay.lineweight], [lay.numbered], [lay.wire_size], [lay.size_unit], [lay.wire_type],
+            [lay.show_size], [lay.show_type])
         n += 1
     return n
 
@@ -63,3 +65,26 @@ def apply_sets(project, new_sets, used_layers):
             else:
                 del project.layers[n]
     return keep
+
+
+def effective(lay, ovr=None):
+    """(size text with unit, type) of a wire: its own values (ovr = (size, unit, type), blanks = not set) else the
+    layer's defaults."""
+    size, unit, typ = lay.wire_size, lay.size_unit, lay.wire_type
+    if ovr:
+        if ovr[0]:
+            size, unit = ovr[0], ovr[1]
+        if ovr[2]:
+            typ = ovr[2]
+    return f"{size.strip()} {unit}".strip(), typ.strip()
+
+
+def note_text(lay, ovr=None) -> str:
+    """The text printed under a wire: size (with its unit) and / or type, on one line, as the layer asks."""
+    size, typ = effective(lay, ovr)
+    parts = []
+    if lay.show_size and size:
+        parts.append(size)
+    if lay.show_type and typ:
+        parts.append(typ)
+    return "  ".join(parts)

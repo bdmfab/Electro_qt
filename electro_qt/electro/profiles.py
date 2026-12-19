@@ -32,6 +32,7 @@ import configparser
 import os
 
 FILE = ".electro_profiles.ini"
+NONE = "(none)"          # props["profile"] value: this part uses no profile (do not look one up)
 _folder = ""            # set by the application to the block library's folder ("" = the current directory)
 
 
@@ -168,6 +169,22 @@ _HEAD = ("# Electro_qt footprint profiles: one [section] per part or family, siz
          "# part_number may be a list {A, B, C}. Matched by manufacturer + part number (or hyperlink). Edit freely.\n\n")
 
 
+before_write = None            # called around every write of the profiles file (script events in the UI)
+after_write = None
+
+
+def _around(fn):
+    def run(*a, **k):
+        if before_write:
+            before_write()
+        r = fn(*a, **k)
+        if after_write:
+            after_write()
+        return r
+    run.__name__, run.__doc__ = fn.__name__, fn.__doc__
+    return run
+
+
 def write_all(profiles, folder=None):
     """Rewrite the whole file from {section: profile} (used by the profile editor). Returns True on success."""
     path = file_path(folder)
@@ -242,3 +259,7 @@ def save(manufacturer, part_number, hyperlink, width, height, depth, mounting="r
         except Exception:
             pass
     return (path, name) if return_name else path
+
+
+write_all = _around(write_all)
+save = _around(save)
