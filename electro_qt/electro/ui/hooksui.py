@@ -2,7 +2,7 @@
 from __future__ import annotations
 from PySide6.QtCore import QSettings, QTimer, Qt
 from PySide6.QtWidgets import QApplication, QMessageBox
-from .. import hooks, profiles as pf, __version__
+from .. import hooks, profiles as pf, errlog, __version__
 
 
 def load_cfg():
@@ -68,6 +68,8 @@ class HooksMixin:
         finally:
             QApplication.restoreOverrideCursor()
         self._log(event, phase, r)
+        if not r.ok:
+            errlog.error(f"Script failed: {event}/{phase} {r.script} (exit {r.code})\n{r.output}")
         if r.ok:
             self.statusBar().showMessage(f"{hooks.LABELS[event]} {phase} script finished.", 6000)
             return True
@@ -115,9 +117,41 @@ class HooksMixin:
         if dlg.exec():
             QSettings("Electro_qt", "Electro_qt").setValue("scripts", hooks.dump_config(dlg.result_config()))
 
+    def on_error_log(self):
+        from PySide6.QtWidgets import QDialog, QVBoxLayout, QPlainTextEdit, QLabel, QDialogButtonBox
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Error log")
+        dlg.resize(900, 520)
+        box = QPlainTextEdit(errlog.tail() or "(nothing logged)")
+        box.setReadOnly(True)
+        box.verticalScrollBar().setValue(box.verticalScrollBar().maximum())
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        bb.rejected.connect(dlg.reject)
+        lay = QVBoxLayout(dlg)
+        lay.addWidget(QLabel(f"{errlog.path() or '(no log file could be opened)'}  - last 300 lines"))
+        lay.addWidget(box, 1); lay.addWidget(bb)
+        dlg.exec()
+
     def on_export_all(self):
-        """Every export in the menu order, each as if chosen by hand."""
-        for step in (lambda: self.on_export("wires"), lambda: self.on_export("labels"),
-                     lambda: self.on_export("bom"), lambda: self.on_export_pdf(True),
-                     lambda: self.on_export_dxf(True)):
-            step()
+        """Every export in the menu order, each as if chosen by hand. A step that raises does not stop the others:
+        the errors are listed at the end."""
+        import traceback
+        steps = (("Wire list", lambda: self.on_export("wires")), ("Wire labels", lambda: self.on_export("labels")),
+                 ("Bill of materials", lambda: self.on_export("bom")), ("PDF", lambda: self.on_export_pdf(True)),
+                 ("DXF", lambda: self.on_export_dxf(True)))
+        failed = []
+        for name, step in steps:
+            self.statusBar().showMessage(f"Export All: {name}...")
+            try:
+                step()
+            except Exception as e:                        # noqa: BLE001 - report it, then do the next export
+                errlog.exception(f"Export All: {name}")
+                failed.append((name, f"{type(e).__name__}: {e}", traceback.format_exc()))
+        if failed:
+            box = QMessageBox(QMessageBox.Icon.Warning, "Export All",
+                              "These exports stopped with an error:\n\n" + "\n".join(f"{n}: {m}" for n, m, _ in failed),
+                              parent=self)
+            box.setDetailedText("\n".join(f"--- {n}\n{t}" for n, _, t in failed))
+            box.exec()
+        else:
+            self.statusBar().showMessage("Export All: finished (a step you cancelled was skipped).", 10000)

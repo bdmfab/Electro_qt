@@ -226,6 +226,10 @@ def build():
       "log of what ran.")
     p("<b>File &gt; Export &gt; All</b> runs the wire list, wire labels, bill of materials, PDF (all sheets) and DXF "
       "(all sheets) exports in that order, each exactly as if chosen from the menu.")
+    p("<b>Error log.</b> Errors are written to <b>electro_qt.log</b> in the folder the program was started from (your "
+      "home folder if that cannot be written; 1 MB, one older copy kept): uncaught errors, failed exports and scripts, "
+      "and Qt's own warnings, each with its traceback. <b>File &gt; Error log...</b> shows the end of it. Send me "
+      "this file with a problem report.")
     h2("Editing")
     bl("<b>Copy / Cut / Paste</b> (Ctrl+C / X / V) ask for a base point; the clipboard is shared across sheets.",
        "<b>Rotate</b> (Ctrl+R, Ctrl+Shift+R, custom angle) and <b>Mirror</b> (Ctrl+M, Ctrl+Shift+M).",

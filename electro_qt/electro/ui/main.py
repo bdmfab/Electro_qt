@@ -26,6 +26,7 @@ from .. import numbering as nb
 from ..prof import timed
 from .commands import EditCmd
 from .. import xmlio
+from .. import errlog
 from .. import __version__
 from .tools import TOOLS
 from .items import aci_color
@@ -274,6 +275,7 @@ class MainWindow(HooksMixin, QMainWindow):
         ex.addAction(self._act("DXF - &this sheet", lambda: self.on_export_dxf(False)))
         fm.addSeparator()
         fm.addAction(self._act("&Scripts...", self.on_scripts))
+        fm.addAction(self._act("Error &log...", self.on_error_log))
         fm.addAction(self._act("&Quit", self.close, S.Quit))
 
         em = self.menuBar().addMenu("&Edit")
@@ -730,6 +732,7 @@ class MainWindow(HooksMixin, QMainWindow):
                                           existing_layers=self.project.layers)
         except Exception as e:                           # noqa: BLE001 - a damaged file should not crash the program
             import traceback
+            errlog.exception("Open DXF")
             box = QMessageBox(QMessageBox.Icon.Warning, "Open DXF", f"Could not read the DXF:\n{type(e).__name__}: {e}", parent=self)
             box.setDetailedText(traceback.format_exc()); box.exec(); return
         for ln, lay in res.layers.items():
@@ -1113,11 +1116,14 @@ class MainWindow(HooksMixin, QMainWindow):
         from .resultdlg import ExportResultDialog
         warn = []
         if kind == "bom":
-            parts = sum(int(r[1]) for r in rows)
-            summary = f"Bill of materials: {len(rows)} line(s), {parts} part(s). Off-page connectors are not listed."
+            placed = [r for r in rows if r[5] not in ("BOM item", "Addendum")]
+            parts = sum(int(reports.qty_value(r[1])) for r in placed)
+            summary = f"Bill of materials: {len(rows)} line(s), {parts} placed part(s)" + (
+                f" and {len(rows) - len(placed)} BOM item / addendum line(s)" if len(placed) != len(rows) else "") + \
+                ". Off-page connectors are not listed."
             missing = reports.bom_missing_part_numbers(rows)
             if missing:
-                n = sum(int(q) for _, q, _ in missing)
+                n = int(sum(reports.qty_value(q) for _, q, _ in missing))
                 warn.append(f"Part Number is blank for {n} part(s) on {len(missing)} line(s):")
                 warn += [f"   {name} x{q}" + (f"  ({tags})" if tags else "") for name, q, tags in missing[:15]]
                 if len(missing) > 15:
@@ -1154,12 +1160,28 @@ class MainWindow(HooksMixin, QMainWindow):
         folder = self._export_target("dxf")
         if not folder:
             return
+        from .resultdlg import ExportProgressDialog
+        from .. import exportnames
+        prog = None
         try:
             nb.update(self.project)
             pages = sorted(self.project.sheets) if every else [sc.sheet.page]
-            paths = dxfexport.export_project(self.project, folder, sheets=pages)
+            os.makedirs(folder, exist_ok=True)
+            jobs = [(os.path.join(folder, exportnames.sheet_stem(self.project.sheets[pg]) + ".dxf"), pg) for pg in pages]
+            prog = ExportProgressDialog(self, "DXF export", [os.path.basename(j[0]) for j in jobs])
+            prog.show()
+            paths = []
+            for i, (path, pg) in enumerate(jobs):
+                prog.start(i)
+                dxfexport.export_sheet(self.project, self.project.sheets[pg], path)
+                paths.append(path)
+                prog.file_done(i)
+            prog.close()
         except Exception as e:                           # noqa: BLE001 - show whatever ezdxf / the disk says
             import traceback
+            errlog.exception("DXF export")
+            if prog is not None:
+                prog.close()
             box = QMessageBox(QMessageBox.Icon.Warning, "DXF export", f"Could not write the DXF:\n{type(e).__name__}: {e}", parent=self)
             box.setDetailedText(traceback.format_exc())
             box.exec(); return
@@ -1210,6 +1232,7 @@ class MainWindow(HooksMixin, QMainWindow):
             prog.close()
         except Exception as e:                           # noqa: BLE001
             import traceback
+            errlog.exception("PDF export")
             if prog is not None:
                 prog.close()
             box = QMessageBox(QMessageBox.Icon.Warning, "PDF export", f"Could not write the PDF:\n{type(e).__name__}: {e}", parent=self)
@@ -1948,6 +1971,17 @@ class MainWindow(HooksMixin, QMainWindow):
 ICON = os.path.join(os.path.dirname(__file__), "resources", "icon.png")
 
 
+def _qt_messages_to_log():
+    """Qt's own warnings / errors (shown on the terminal) also go to the log."""
+    from PySide6.QtCore import qInstallMessageHandler, QtMsgType
+
+    def handler(kind, ctx, msg):
+        if kind in (QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg, QtMsgType.QtFatalMsg):
+            errlog.error(f"Qt: {msg}")
+        print(msg, file=sys.stderr, flush=True)
+    qInstallMessageHandler(handler)
+
+
 def main(argv=None):
     app = QApplication(argv or sys.argv)
     app.setApplicationName("Electro_qt")
@@ -1959,6 +1993,8 @@ def main(argv=None):
         except Exception:   # noqa: BLE001
             pass
     app.setWindowIcon(QIcon(ICON))
+    errlog.setup(version=__version__)
+    _qt_messages_to_log()
     from .. import prof
     if prof.ON:
         print(f"[profile] Electro_qt {__version__} (profiling on)", file=sys.stderr, flush=True)

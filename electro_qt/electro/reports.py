@@ -138,6 +138,13 @@ def bom(project):
     return header, rows
 
 
+def qty_value(q) -> float:
+    """The number in a BOM Qty cell: 5, "5", or "5 ea" / "15 ft" (a quantity with its unit)."""
+    import re
+    mt = re.match(r"\s*(-?\d+(?:\.\d+)?)", str(q))
+    return float(mt.group(1)) if mt else 0.0
+
+
 def bom_missing_part_numbers(rows):
     """[(block name, quantity, tags)] BOM rows without a part number."""
     return [(r[5], r[1], r[6]) for r in rows if not str(r[2]).strip()]

@@ -1,0 +1,2 @@
+2026-12-19 12:59:54,792 INFO ---- Electro_qt 0.32.5, Python 3.12.3, Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+2026-12-19 12:59:59,207 ERROR Qt: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")

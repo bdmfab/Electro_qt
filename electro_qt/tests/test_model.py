@@ -1971,3 +1971,29 @@ def test_per_wire_size_type_override_and_grouped_wire_list(tmp_path):
     assert rows[-1][4] == "3 wire(s)"
     assert {r[-1] for r in rows if r[0] not in (reports.SUBTOTAL, reports.TOTAL)} == {"wire"}
     assert [r[0] for r in reports.wire_list(p, grouped=False)] and not any(r[0] == "Subtotal" for r in reports.wire_list(p, grouped=False))
+
+
+def test_bom_qty_value_reads_numbers_with_units():
+    from electro import reports
+    assert [reports.qty_value(x) for x in (5, "5", "5 ea", "15 ft", "2.5 m", "", "ft")] == [5.0, 5.0, 5.0, 15.0, 2.5, 0.0, 0.0]
+
+
+def test_error_log_writes_exceptions(tmp_path):
+    import sys
+    from electro import errlog
+    hook = sys.excepthook
+    try:
+        p = errlog.setup(str(tmp_path), "9.9.9")
+        assert p == str(tmp_path / "electro_qt.log") and sys.excepthook is not hook
+        try:
+            1 / 0
+        except ZeroDivisionError:
+            errlog.exception("Unit test")
+        errlog.error("plain message")
+        text = errlog.tail()
+        assert "Electro_qt 9.9.9" in text and "Unit test" in text and "ZeroDivisionError" in text and "plain message" in text
+    finally:
+        import logging
+        for h in list(logging.getLogger("electro_qt").handlers):
+            h.close(); logging.getLogger("electro_qt").removeHandler(h)
+        sys.excepthook = hook

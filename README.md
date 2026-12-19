@@ -490,3 +490,17 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 - `numbering._resolve / wire_overrides / net_override`: a wire is a net, or the nets a connector group joins across sheets; any piece with an override sets it for the whole wire; clashing pieces give an Update-wire-numbers warning. The on-sheet text and wire list use the effective values; other sheets' labels are redrawn after an edit (not after undo / redo of it on another sheet).
 - Wire list (`reports.wire_list(grouped=True)`): sorted by size, then type, with a Subtotal row per group (wires, drawn length) and a Total row; new column **Size/Type from** (layer / wire). Wire labels are unchanged. Export result window counts wires only.
 - Tested (Qt-free): effective values, overrides, clash warning, save/load, grouped wire list. The dialogs and right-click entry are untested in the sandbox.
+
+## 0.32.2 - Wire list separator unchanged
+- 0.32.1 changed the "Other connections" separator to " | " because a spreadsheet split " ; ". The cause was the spreadsheet's own delimiter setting, so the original " ; " separator is back (no other change).
+
+## 0.32.3 - Export All reports errors
+- Export All stopped silently if one step raised. Each step now runs on its own; any that fail are listed (with the traceback under Show Details) at the end. Cause of the PDF / DXF not running in the reported case is not known yet.
+
+## 0.32.4 - BOM export crash with units; DXF progress
+- Cause of Export All skipping PDF / DXF: the BOM export wrote its file, then its summary did int("5 ea") on a BOM item quantity that has a unit and raised, so the results window never came and (before 0.32.3) the rest of Export All never ran. The summary now reads the number (`reports.qty_value`), counts placed parts separately from BOM item / addendum lines, and the missing-part-number total uses it too.
+- DXF export shows the same progress window as PDF (one step per sheet).
+
+## 0.32.5 - Error log
+- `electro/errlog.py`: `electro_qt.log` in the current folder (else the home folder), rotating 1 MB x 2. Records a header line per start (version, Python, OS), uncaught exceptions (`sys.excepthook`, threads), Qt warnings / critical messages, and the handled errors that show a dialog: PDF / DXF export, Open DXF, Export All steps, failed scripts. **File > Error log...** shows the last 300 lines and the file path.
+- Not every dialog message is logged (only the ones with a traceback above, plus anything uncaught); say if you want a particular one added.
