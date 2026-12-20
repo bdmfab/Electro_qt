@@ -8,7 +8,7 @@ from . import numbering as nb
 from . import wires
 from .geometry import leaves
 
-WIRE_HEADER = ["Wire", "Layer", "Page", "Zone", "From", "To", "Other connections", "Length (in)", "Number mode", "Size", "Type", "Size/Type from"]
+WIRE_HEADER = ["Wire", "Layer", "Page", "Zone", "From", "To", "Other connections", "Number mode", "Size", "Type"]
 LABEL_HEADER = ["LabelText"]
 BOM_BASE = ["Item", "Qty", "Part number", "Manufacturer", "Description", "Block", "Tags", "Hyperlink"]
 
@@ -68,9 +68,9 @@ def wire_list(project, grouped=True):
 
     def flush():
         if group:
-            n, ln = len(group), sum(r["length"] for r in group)
+            n = len(group)
             label = "  ".join(x for x in key if x) or "(no size / type)"
-            out.append([SUBTOTAL, label, "", "", f"{n} wire(s)", "", "", f"{ln:.2f}", "", key[0], key[1], ""])
+            out.append([SUBTOTAL, label, "", "", f"{n} wire(s)", "", "", "", key[0], key[1]])
     for r in rows:
         k = (r["size"], r["type"])
         if grouped and k != key:
@@ -78,11 +78,10 @@ def wire_list(project, grouped=True):
         group.append(r)
         t = r["terms"]
         out.append([r["wire"], r["layer"], f"{r['page']:02d}", r["zone"], t[0] if t else "",
-                    t[1] if len(t) > 1 else "", " ; ".join(t[2:]), f"{r['length']:.2f}", r["mode"], r["size"], r["type"],
-                    r["from"]])
+                    t[1] if len(t) > 1 else "", " ; ".join(t[2:]), r["mode"], r["size"], r["type"]])
     if grouped and rows:
         flush()
-        out.append([TOTAL, "", "", "", f"{len(rows)} wire(s)", "", "", f"{sum(r['length'] for r in rows):.2f}", "", "", "", ""])
+        out.append([TOTAL, "", "", "", f"{len(rows)} wire(s)", "", "", "", "", ""])
     return out
 
 

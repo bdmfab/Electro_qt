@@ -25,3 +25,8 @@ gi.repository.GLib.GError: g-io-error-quark: Error opening directory '/run/user/
 2026-12-20 13:35:44,941 INFO ---- Electro_qt 0.33.0, Python 3.12.3, Linux-7.0.0-44-generic-x86_64-with-glibc2.39
 2026-12-20 13:35:50,185 ERROR Qt: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
 2026-12-20 13:36:03,087 INFO Update check: latest release 0.32.5, running 0.33.0
+2026-12-20 14:03:33,519 INFO ---- Electro_qt 0.33.0, Python 3.12.3, Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+2026-12-20 14:03:33,863 ERROR Qt: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+2026-12-20 14:04:43,644 INFO Update check: latest release 0.33.0, running 0.33.0
+2026-12-20 14:40:09,193 INFO ---- Electro_qt 0.33.1, Python 3.12.3, Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+2026-12-20 14:40:14,162 ERROR Qt: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")

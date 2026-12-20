@@ -210,8 +210,8 @@ def build():
       "fields in the <b>Wire number...</b> dialog. Blank means the default. It belongs to the whole wire - every "
       "segment, and across sheets where connectors join it - and stays with the wire when numbers change. If two "
       "pieces of one wire disagree, Update wire numbers warns and the first is used. The wire list is grouped "
-      "by size, then type, with a <b>Subtotal</b> row (wires, drawn length) per group, a <b>Total</b> row, and a "
-      "column saying whether the size / type is the layer's default or the wire's own.")
+      "by size, then type, with a <b>Subtotal</b> row (number of wires) per group and a <b>Total</b> row. "
+      "Its columns are Wire, Layer, Page, Zone, From, To, Other connections, Number mode, Size and Type.")
     h2("Scripts and Export All")
     p("<b>File &gt; Scripts...</b> points each event at a Python script to run <b>before (pre)</b> and/or <b>after "
       "(post)</b> it: <b>Startup</b> (pre runs before the block library is read, so it can pull it from a network "

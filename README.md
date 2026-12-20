@@ -507,6 +507,9 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 
 ## 0.33.0 - Update from GitHub releases
 - `electro/updater.py` (Qt-free, tested): latest release from the GitHub API (`/repos/bdmfab/Electro_qt/releases/latest`: tag, notes, `.zip` asset or the source zipball), version compare, download with progress, `apply_zip` unpacking only `electro/ docs/ packaging/ tests/ run_electro.py requirements.txt pyproject.toml README.md` (top folder stripped, `..` and `blocks/ .venv/` etc. ignored), backup of replaced files to `update_backup_<version>.zip`. Refuses a zip without `electro/__init__.py`, or whose version is not newer.
-- `electro/ui/updateui.py`: quiet check 3 s after start, once a day (QSettings `updates/last`), "What's new" dialog (Update now / Open release page / Skip this version / Later), restart offer (after saving). File > Check for updates... and a "Check for updates at startup" switch. Frozen / packaged builds only get "Open release page".
+- `ui/updateui.py`: quiet check 3 s after start, once a day (QSettings `updates/last`), "What's new" dialog (Update now / Open release page / Skip this version / Later), restart offer (after saving). File > Check for updates... and a "Check for updates at startup" switch. Frozen / packaged builds only get "Open release page".
 - Needs a public repository (no token). Release tag must match `__version__`. The tagged code must have `electro/` at the repository root (or inside one top folder).
 - Qt side and the real GitHub call are untested in the sandbox.
+
+## 0.33.1 - Wire list columns
+- Wire list export: removed **Length (in)** and **Size/Type from**. Columns now: Wire, Layer, Page, Zone, From, To, Other connections, Number mode, Size, Type. Subtotal / Total rows show the wire count only (no length). Still sorted by size, then type. (`reports.wire_list` rows follow `WIRE_HEADER`.)

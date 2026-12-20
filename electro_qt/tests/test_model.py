@@ -1898,7 +1898,7 @@ def test_wire_size_and_type_per_wire(tmp_path):
     assert q.multiline_presets["DC"].show_types == [True, False]
     # reports carry them
     nb.update(q)
-    assert reports.WIRE_HEADER[-3:] == ["Size", "Type", "Size/Type from"]
+    assert reports.WIRE_HEADER == ["Wire", "Layer", "Page", "Zone", "From", "To", "Other connections", "Number mode", "Size", "Type"]
     # the global list of types
     d = str(tmp_path)
     assert wiretypes.load(d) == wiretypes.DEFAULT
@@ -1969,7 +1969,7 @@ def test_per_wire_size_type_override_and_grouped_wire_list(tmp_path):
     labels = [r[1] for r in rows if r[0] == reports.SUBTOTAL]
     assert labels == ["10 AWG  MTW", "14 AWG  THHN", "16 AWG  THHN"]
     assert rows[-1][4] == "3 wire(s)"
-    assert {r[-1] for r in rows if r[0] not in (reports.SUBTOTAL, reports.TOTAL)} == {"wire"}
+    assert all(len(r) == len(reports.WIRE_HEADER) for r in rows)
     assert [r[0] for r in reports.wire_list(p, grouped=False)] and not any(r[0] == "Subtotal" for r in reports.wire_list(p, grouped=False))
 
 
