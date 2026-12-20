@@ -513,3 +513,7 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 
 ## 0.33.1 - Wire list columns
 - Wire list export: removed **Length (in)** and **Size/Type from**. Columns now: Wire, Layer, Page, Zone, From, To, Other connections, Number mode, Size, Type. Subtotal / Total rows show the wire count only (no length). Still sorted by size, then type. (`reports.wire_list` rows follow `WIRE_HEADER`.)
+
+## 0.33.2 - Update finds the program folder in the zip
+- 0.33.0/0.33.1: "The release file contains version unknown". GitHub's source zip of a repository that keeps the program in a sub-folder (`electro_qt/electro/__init__.py`) was not recognised, because only a single top folder was stripped. `updater._prefix` now finds the folder holding `electro/__init__.py` wherever it is in the zip and installs relative to it. The message for a zip with no program in it is now its own ("no electro/__init__.py").
+- A copy running 0.33.0 / 0.33.1 still has the old updater: install this version once by pasting the zip; later updates work from the app.

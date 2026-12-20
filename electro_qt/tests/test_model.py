@@ -2034,3 +2034,21 @@ def test_updater_versions_and_apply_zip(tmp_path):
     with pytest.raises(ValueError):
         up.apply_zip(str(bad), str(root), "0.33.0")
     assert up.latest_release("nobody/nothing-here", timeout=0.01) is None            # offline / missing: silent
+
+
+def test_updater_finds_the_program_folder_inside_the_zip(tmp_path):
+    import zipfile
+    from electro import updater as up
+    for top in ("", "Electro_qt-abc/", "bdmfab-Electro_qt-1a2b3c/electro_qt/"):         # repo root / sub-folder layouts
+        root = tmp_path / ("app" + str(len(top)))
+        (root / "electro").mkdir(parents=True)
+        z = tmp_path / f"z{len(top)}.zip"
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr(top + "electro/__init__.py", '__version__ = "0.34.0"\n')
+            f.writestr(top + "run_electro.py", "run")
+            f.writestr(top + "blocks/a.xml", "no")
+            f.writestr("bdmfab-Electro_qt-1a2b3c/README.md" if top.endswith("electro_qt/") else top + "README.md", "readme")
+        assert up.zip_version(str(z)) == "0.34.0"
+        n, _ = up.apply_zip(str(z), str(root), "0.33.0")
+        assert (root / "electro" / "__init__.py").exists() and (root / "run_electro.py").read_text() == "run"
+        assert not (root / "blocks").exists()

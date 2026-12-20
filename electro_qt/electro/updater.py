@@ -68,15 +68,26 @@ def download(url, dest, progress=None, timeout=30):
     return dest
 
 
+def _prefix(names):
+    """The folder inside the zip that holds the program (the one with electro/__init__.py), e.g. '' , 'Electro_qt-1a2b/'
+    or 'Electro_qt-1a2b/electro_qt/' (a repository that keeps the program in a sub-folder). None if there is none."""
+    marker = "electro/__init__.py"
+    found = [n[:-len(marker)] for n in names if n == marker or n.endswith("/" + marker)]
+    return min(found, key=len) if found else None
+
+
 def _members(z):
-    """[(zip name, path inside the program folder)] for the files to install. The zip's single top folder (as
-    GitHub's source zip and ours have) is stripped."""
+    """[(zip name, path inside the program folder)] for the files to install: only the program's own folders and
+    files, found under the folder that holds electro/__init__.py."""
     names = [n for n in z.namelist() if not n.endswith("/")]
-    tops = {n.split("/", 1)[0] for n in names if "/" in n}
-    strip = len(tops) == 1 and not any("/" not in n for n in names)
+    pre = _prefix(names)
+    if pre is None:
+        return []
     out = []
     for n in names:
-        rel = n.split("/", 1)[1] if strip else n
+        if not n.startswith(pre):
+            continue
+        rel = n[len(pre):]
         if (rel.startswith(KEEP_DIRS) or rel in KEEP_FILES) and "__pycache__" not in rel and ".." not in rel.split("/"):
             out.append((n, rel))
     return out

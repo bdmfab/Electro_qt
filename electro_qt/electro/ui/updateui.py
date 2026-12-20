@@ -123,10 +123,15 @@ class UpdateMixin:
                 busy.step(f"Downloading Electro_qt {rel['version']}... {done // 1024} kB", done, total or None)
             updater.download(rel["zip_url"], tmp, prog)
             have = updater.zip_version(tmp)
+            if not have:
+                busy.close()
+                QMessageBox.warning(self, "Update", "The release file has no electro/__init__.py in it, so it is "
+                                    "not an Electro_qt program zip. Nothing was changed.")
+                return
             if not updater.is_newer(have, __version__):
                 busy.close()
-                QMessageBox.warning(self, "Update", f"The release file contains version {have or 'unknown'}, which is "
-                                    f"not newer than {__version__}. Nothing was changed. (The release tag and "
+                QMessageBox.warning(self, "Update", f"The release file contains version {have}, which is not newer "
+                                    f"than {__version__}. Nothing was changed. (The release tag and "
                                     "electro/__init__.py should have the same version.)")
                 return
             busy.step("Installing...")

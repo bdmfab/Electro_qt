@@ -239,7 +239,8 @@ def build():
       "update_backup_VERSION.zip. Then it offers to restart. New packages are not installed: if requirements.txt "
       "changes, run pip install -r requirements.txt. <b>File &gt; Check for updates...</b> checks on demand. A "
       "packaged (installed) copy cannot update itself and opens the release page instead. To publish: tag the "
-      "release v0.33.0 (the number must match electro/__init__.py) and, if you like, attach the zip.")
+      "release v0.33.0 (the number must match electro/__init__.py) and, if you like, attach the zip. The program may sit "
+      "at the top of the repository or inside one folder in it (e.g. electro_qt/).")
     h2("Editing")
     bl("<b>Copy / Cut / Paste</b> (Ctrl+C / X / V) ask for a base point; the clipboard is shared across sheets.",
        "<b>Rotate</b> (Ctrl+R, Ctrl+Shift+R, custom angle) and <b>Mirror</b> (Ctrl+M, Ctrl+Shift+M).",
