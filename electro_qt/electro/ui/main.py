@@ -31,6 +31,7 @@ from .. import __version__
 from .tools import TOOLS
 from .items import aci_color
 from .hooksui import HooksMixin
+from .updateui import UpdateMixin
 
 # toolbar / panel widths (pixels): change these to taste
 LAYER_BOX_W = 210        # layer drop-down
@@ -53,7 +54,7 @@ def default_project() -> m.Project:
     return p
 
 
-class MainWindow(HooksMixin, QMainWindow):
+class MainWindow(HooksMixin, UpdateMixin, QMainWindow):
     def __init__(self, project=None, path=None, progress=None):
         super().__init__()
         step = progress or (lambda *a, **k: None)
@@ -276,6 +277,11 @@ class MainWindow(HooksMixin, QMainWindow):
         fm.addSeparator()
         fm.addAction(self._act("&Scripts...", self.on_scripts))
         fm.addAction(self._act("Error &log...", self.on_error_log))
+        fm.addAction(self._act("Check for &updates...", self.on_check_updates))
+        from PySide6.QtCore import QSettings
+        fm.addAction(self._act("Check for updates at startup", self.on_toggle_update_check, checkable=True,
+                               checked=str(QSettings("Electro_qt", "Electro_qt").value("updates/check", "true")).lower()
+                               == "true"))
         fm.addAction(self._act("&Quit", self.close, S.Quit))
 
         em = self.menuBar().addMenu("&Edit")
@@ -2003,6 +2009,7 @@ def main(argv=None):
     win = MainWindow()
     win.showMaximized()
     win.note_startup_pre(pre)
+    win.start_update_check()
     win.run_hook("startup", "post")
     return app.exec()
 

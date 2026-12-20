@@ -1,2 +1,27 @@
 2026-12-19 12:59:54,792 INFO ---- Electro_qt 0.32.5, Python 3.12.3, Linux-7.0.0-44-generic-x86_64-with-glibc2.39
 2026-12-19 12:59:59,207 ERROR Qt: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+2026-12-20 13:22:43,444 INFO ---- Electro_qt 0.33.0, Python 3.12.3, Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+2026-12-20 13:22:44,683 ERROR Script failed: startup/post /home/dan/scripts/pull_blocks.py (exit 1)
+Traceback (most recent call last):
+  File "/home/dan/scripts/pull_blocks.py", line 57, in <module>
+    sync_folder(src_file, DEST_DIR)
+  File "/home/dan/scripts/pull_blocks.py", line 24, in sync_folder
+    children = gdir.enumerate_children(
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+gi.repository.GLib.GError: g-io-error-quark: Error opening directory '/run/user/1000/gvfs/google-drive:host=gmail.com,user=bdmfab/0AHwdZg8NtRH-Uk9PVA/1FQWoaH9xy4eh_86pKkBDfxd5x-u97JZ7/1QDVmJE1OSf9h3FwrSi-g5hC4NI71Drs8/1Smd-5VpkKWa7U3xfSvgn_fakc-420Ffb': No such file or directory (1)
+2026-12-20 13:22:44,738 ERROR Qt: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+2026-12-20 13:22:47,207 INFO Update check: latest release 0.32.5, running 0.33.0
+2026-12-20 13:23:08,218 ERROR Script failed: shutdown/pre /home/dan/scripts/push_blocks.py (exit 1)
+Traceback (most recent call last):
+  File "/home/dan/scripts/push_blocks.py", line 86, in <module>
+    push_folder(SRC_DIR, remote_root)
+  File "/home/dan/scripts/push_blocks.py", line 33, in push_folder
+    remote_entries = index_remote(remote_dir)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dan/scripts/push_blocks.py", line 24, in index_remote
+    children = gdir.enumerate_children(
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+gi.repository.GLib.GError: g-io-error-quark: Error opening directory '/run/user/1000/gvfs/google-drive:host=gmail.com,user=bdmfab/0AHwdZg8NtRH-Uk9PVA/1FQWoaH9xy4eh_86pKkBDfxd5x-u97JZ7/1QDVmJE1OSf9h3FwrSi-g5hC4NI71Drs8/1Smd-5VpkKWa7U3xfSvgn_fakc-420Ffb': No such file or directory (1)
+2026-12-20 13:35:44,941 INFO ---- Electro_qt 0.33.0, Python 3.12.3, Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+2026-12-20 13:35:50,185 ERROR Qt: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+2026-12-20 13:36:03,087 INFO Update check: latest release 0.32.5, running 0.33.0

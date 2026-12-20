@@ -230,6 +230,16 @@ def build():
       "home folder if that cannot be written; 1 MB, one older copy kept): uncaught errors, failed exports and scripts, "
       "and Qt's own warnings, each with its traceback. <b>File &gt; Error log...</b> shows the end of it. Send me "
       "this file with a problem report.")
+    p("<b>Updates.</b> At start (at most once a day; switch off with <b>File &gt; Check for updates at startup</b>) "
+      "Electro_qt looks at the newest release on GitHub (bdmfab/Electro_qt). If its version is newer you get the "
+      "release notes and <b>Update now</b>, <b>Open release page</b>, <b>Skip this version</b> or <b>Later</b>. "
+      "<b>Update now</b> downloads the release zip and unpacks it over the program folder - only electro/, docs/, "
+      "packaging/, tests/, run_electro.py, requirements.txt, pyproject.toml and README.md; your block library, "
+      "projects, virtual environment and logs are not touched - after saving the replaced files to "
+      "update_backup_VERSION.zip. Then it offers to restart. New packages are not installed: if requirements.txt "
+      "changes, run pip install -r requirements.txt. <b>File &gt; Check for updates...</b> checks on demand. A "
+      "packaged (installed) copy cannot update itself and opens the release page instead. To publish: tag the "
+      "release v0.33.0 (the number must match electro/__init__.py) and, if you like, attach the zip.")
     h2("Editing")
     bl("<b>Copy / Cut / Paste</b> (Ctrl+C / X / V) ask for a base point; the clipboard is shared across sheets.",
        "<b>Rotate</b> (Ctrl+R, Ctrl+Shift+R, custom angle) and <b>Mirror</b> (Ctrl+M, Ctrl+Shift+M).",

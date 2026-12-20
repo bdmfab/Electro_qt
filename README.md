@@ -504,3 +504,9 @@ A placed block now counts with its real extent (graphics + slots, rotated / mirr
 ## 0.32.5 - Error log
 - `electro/errlog.py`: `electro_qt.log` in the current folder (else the home folder), rotating 1 MB x 2. Records a header line per start (version, Python, OS), uncaught exceptions (`sys.excepthook`, threads), Qt warnings / critical messages, and the handled errors that show a dialog: PDF / DXF export, Open DXF, Export All steps, failed scripts. **File > Error log...** shows the last 300 lines and the file path.
 - Not every dialog message is logged (only the ones with a traceback above, plus anything uncaught); say if you want a particular one added.
+
+## 0.33.0 - Update from GitHub releases
+- `electro/updater.py` (Qt-free, tested): latest release from the GitHub API (`/repos/bdmfab/Electro_qt/releases/latest`: tag, notes, `.zip` asset or the source zipball), version compare, download with progress, `apply_zip` unpacking only `electro/ docs/ packaging/ tests/ run_electro.py requirements.txt pyproject.toml README.md` (top folder stripped, `..` and `blocks/ .venv/` etc. ignored), backup of replaced files to `update_backup_<version>.zip`. Refuses a zip without `electro/__init__.py`, or whose version is not newer.
+- `electro/ui/updateui.py`: quiet check 3 s after start, once a day (QSettings `updates/last`), "What's new" dialog (Update now / Open release page / Skip this version / Later), restart offer (after saving). File > Check for updates... and a "Check for updates at startup" switch. Frozen / packaged builds only get "Open release page".
+- Needs a public repository (no token). Release tag must match `__version__`. The tagged code must have `electro/` at the repository root (or inside one top folder).
+- Qt side and the real GitHub call are untested in the sandbox.

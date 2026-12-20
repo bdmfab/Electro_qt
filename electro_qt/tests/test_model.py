@@ -1997,3 +1997,40 @@ def test_error_log_writes_exceptions(tmp_path):
         for h in list(logging.getLogger("electro_qt").handlers):
             h.close(); logging.getLogger("electro_qt").removeHandler(h)
         sys.excepthook = hook
+
+
+def test_updater_versions_and_apply_zip(tmp_path):
+    import zipfile
+    from electro import updater as up
+    assert up.parse_version("v0.33.0") == (0, 33, 0) and up.parse_version("release") == ()
+    assert up.is_newer("v0.33.0", "0.32.5") and up.is_newer("1.0", "0.99.9") and up.is_newer("0.10.0", "0.9.9")
+    assert not up.is_newer("0.32.5", "0.32.5") and not up.is_newer("v0.32", "0.32.0") and not up.is_newer("", "0.1")
+    root = tmp_path / "app"
+    (root / "electro").mkdir(parents=True)
+    (root / "blocks").mkdir()
+    (root / "electro" / "__init__.py").write_text('__version__ = "0.32.5"\n')
+    (root / "electro" / "old.py").write_text("old")
+    (root / "blocks" / "mine.xml").write_text("my block")
+    (root / "run_electro.py").write_text("old run")
+    z = tmp_path / "rel.zip"
+    with zipfile.ZipFile(z, "w") as f:                              # GitHub style: one top folder
+        f.writestr("Electro_qt-abc123/electro/__init__.py", '__version__ = "0.33.0"\n')
+        f.writestr("Electro_qt-abc123/electro/new.py", "new")
+        f.writestr("Electro_qt-abc123/electro/__pycache__/x.pyc", "no")
+        f.writestr("Electro_qt-abc123/run_electro.py", "new run")
+        f.writestr("Electro_qt-abc123/blocks/mine.xml", "OVERWRITTEN")
+        f.writestr("Electro_qt-abc123/.venv/bin/python", "no")
+        f.writestr("Electro_qt-abc123/../evil.py", "no")
+    assert up.zip_version(str(z)) == "0.33.0"
+    n, backup = up.apply_zip(str(z), str(root), "0.32.5")
+    assert n == 3 and (root / "electro" / "new.py").read_text() == "new" and (root / "run_electro.py").read_text() == "new run"
+    assert (root / "blocks" / "mine.xml").read_text() == "my block"        # the library is never touched
+    assert (root / "electro" / "old.py").exists() and not (root / ".venv").exists() and not (tmp_path / "evil.py").exists()
+    assert sorted(zipfile.ZipFile(backup).namelist()) == ["electro/__init__.py", "run_electro.py"]
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bad, "w") as f:
+        f.writestr("x.txt", "hi")
+    import pytest
+    with pytest.raises(ValueError):
+        up.apply_zip(str(bad), str(root), "0.33.0")
+    assert up.latest_release("nobody/nothing-here", timeout=0.01) is None            # offline / missing: silent

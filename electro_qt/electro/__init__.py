@@ -1,4 +1,4 @@
 """Electro_qt core data model (no UI)."""
-__version__ = "0.32.5"
+__version__ = "0.33.0"
 from .model import *  # noqa: F401,F403
 from .xmlio import save_project, load_project  # noqa: F401
